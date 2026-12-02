@@ -1,0 +1,14 @@
+{
+  "name": "theanalysts-night-shift",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/room.js --bundle --minify --format=iife --legal-comments=inline --outfile=web/engine.js"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "pdfjs-dist": "5.6.205"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
