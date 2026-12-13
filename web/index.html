@@ -8,7 +8,7 @@
   <title>Night Shift</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script defer src="media/geometry.js"></script>
   <script defer src="media/lamp-off.js"></script>
@@ -17,19 +17,24 @@
 <body>
   <section id="entry" aria-label="Start investigation">
     <div class="intro">
-      <p class="intro-kicker">TheAnalysts · EPFL, Applied Data Analysis · A data story</p>
+      <span class="intro-tab">Case n° 1998–2020</span>
+      <span class="intro-stamp">Open case</span>
+      <p class="intro-kicker">TheAnalysts · EPFL, Applied Data Analysis</p>
       <h1 class="intro-title">Night Shift</h1>
-      <p class="intro-lead">Who makes money while Wall Street sleeps? Spend one night in a detective's office, from the 16:00 close to the 09:30 open, and follow our investigation of 22 years of US stock prices.</p>
-      <ul class="intro-list">
-        <li>Go at your own pace: each step shows a clue in the room, and you open its file when you are ready.</li>
-        <li>Lost the thread? The <strong>Notebook</strong>, at the top of the screen, keeps every clue found so far: a short summary of the night.</li>
-        <li>Prefer to read? <strong>Read the case as an article</strong>, at the top of the screen, opens the same story as a scrolling page.</li>
-      </ul>
+      <p class="intro-question">Who makes money while Wall Street sleeps?</p>
+      <p class="intro-lead">One night in a detective's office, from the 16:00 close to the 09:30 open, to question 22 years of US stock prices.</p>
+      <ol class="intro-how">
+        <li><span>01</span><strong>Step by step</strong>Each step lights up a clue in the room. Open its file to see the evidence.</li>
+        <li><span>02</span><strong>The notebook</strong>At the top of the screen: every clue found so far, a summary of the night.</li>
+        <li><span>03</span><strong>Don't feel like playing?</strong>Read the case as an article. You can come back to the 3D at any time.</li>
+      </ol>
+      <div class="intro-go">
+        <button id="start" type="button">Start the investigation</button>
+        <a class="intro-article" href="https://theanalysts-ada.github.io/Project_ADA_Stock_Markets_TheAnalysts/" target="_blank" rel="noreferrer">or read the case as an article</a>
+        <progress id="room-progress" aria-label="Loading the investigation room" max="100" value="0" hidden></progress>
+      </div>
+      <p id="entry-error" role="alert" hidden></p>
     </div>
-    <button id="start" type="button">Start the investigation</button>
-    <a class="intro-article" href="https://theanalysts-ada.github.io/Project_ADA_Stock_Markets_TheAnalysts/" target="_blank" rel="noreferrer">Read the case as an article</a>
-    <progress id="room-progress" aria-label="Loading the investigation room" max="100" value="0" hidden></progress>
-    <p id="entry-error" role="alert" hidden></p>
   </section>
   <main id="room" aria-label="Investigation room" inert>
     <div id="viewport" class="viewport">
