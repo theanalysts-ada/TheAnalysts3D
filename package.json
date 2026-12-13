@@ -2,7 +2,8 @@
   "name": "theanalysts-night-shift",
   "private": true,
   "scripts": {
-    "build": "esbuild src/room.js --bundle --minify --format=iife --legal-comments=inline --outfile=web/engine.js"
+    "build": "esbuild src/room.js --bundle --minify --format=iife --legal-comments=inline --outfile=web/engine.js",
+    "sync": "node scripts/sync-site.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

@@ -223,7 +223,30 @@ function source(block) {
   return el("p", "paper-source", [`Source: TheAnalysts notebook, ${block.part}. `, notebookLink("Read the analysis")]);
 }
 
+// A small detective: hat, trench coat, a magnifying glass for the one on duty. One coat colour per member.
+const COATS = ["#8a6a4a", "#4f5d6e", "#7d3b33", "#5f6b4a", "#6b5675"];
+const detective = (coat, glass) => `<svg viewBox="0 0 80 110" aria-hidden="true">
+  <ellipse cx="40" cy="106" rx="24" ry="4" fill="rgba(0,0,0,.15)"/>
+  <rect x="29" y="78" width="8" height="27" rx="3" fill="#2b2622"/><rect x="43" y="78" width="8" height="27" rx="3" fill="#2b2622"/>
+  <path d="M24 40 Q40 32 56 40 L60 84 Q40 90 20 84 Z" fill="${coat}"/>
+  <path d="M33 38 L40 56 L47 38" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
+  <rect x="22" y="62" width="36" height="4" fill="rgba(0,0,0,.25)"/>
+  <circle cx="40" cy="27" r="10" fill="#e3cfb4"/>
+  <ellipse cx="40" cy="19" rx="17" ry="3.5" fill="#2b2622"/><path d="M30 19 Q31 6 40 7 Q49 6 50 19 Z" fill="#2b2622"/>
+  <rect x="30" y="15" width="20" height="2.5" fill="${coat}"/>
+  ${glass ? '<line x1="58" y1="62" x2="66" y2="74" stroke="#2b2622" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="56" r="8" fill="rgba(255,255,255,.5)" stroke="#2b2622" stroke-width="3"/>' : ""}
+</svg>`;
+function team(block) {
+  const cards = block.members.map((name, i) => {
+    const figure = el("span", "team-figure");
+    figure.innerHTML = detective(COATS[i % COATS.length], i % 2 === 0);
+    return el("li", "team-card", [figure, el("p", "paper-label", [`Investigator n°${i + 1}`]), el("p", "team-name", [name])]);
+  });
+  return el("div", "team", [el("ul", "team-cards", cards)]);
+}
+
 const renderers = {
+  team,
   kicker, label, heading, subheading, lead, paragraph, caption, closing, list, bigStat, bigNumber, chart,
   choice, betCallback, cases, tickerSearch, policeReport, suspects, costSlider, note, stamp, placeholder, forensicsLab, source,
 };

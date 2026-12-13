@@ -13,7 +13,10 @@
       "clue": {
         "night": "16:00 · My bet: the night.",
         "day": "16:00 · My bet: the day."
-      }
+      },
+      "scene": "The market has just closed. On the desk: one dollar, two envelopes, 22 years (1998 to 2020). Night means buying at every close and selling at the next open. Day means buying at every open and selling at the close. Open the file to choose your envelope.",
+      "target": "envelopes",
+      "action": "Open an envelope"
     },
     {
       "id": "exhibit-a",
@@ -24,7 +27,10 @@
       "dossier": "crime",
       "page": 1,
       "anchor": "chart-spy",
-      "clue": "18:00 · Exhibit A · SPY: the night earns, the day loses."
+      "focus": "#chart-spy",
+      "clue": "18:00 · Exhibit A · SPY: the night earns, the day loses.",
+      "scene": "The board is where the case is built. Under The crime, each sheet is one exhibit: what happened, where, whether it is chance. Open the file to read them one by one.",
+      "action": "Read the exhibits"
     },
     {
       "id": "exhibit-b",
@@ -33,8 +39,9 @@
       "view": "board",
       "target": "crime",
       "dossier": "crime",
-      "page": 2,
+      "page": 1,
       "anchor": "chart-gaps",
+      "focus": "#chart-gaps",
       "clue": "19:00 · Exhibit B · The same crime, everywhere."
     },
     {
@@ -44,8 +51,9 @@
       "view": "board",
       "target": "crime",
       "dossier": "crime",
-      "page": 3,
+      "page": 1,
       "anchor": "chart-covid",
+      "focus": "#chart-covid",
       "clue": "20:00 · Exhibit C · The crash happened at night."
     },
     {
@@ -55,8 +63,9 @@
       "view": "board",
       "target": "crime",
       "dossier": "crime",
-      "page": 4,
+      "page": 1,
       "anchor": "chart-intervals",
+      "focus": "#chart-intervals",
       "clue": "21:00 · Exhibit D · Not chance, partly dividends."
     },
     {
@@ -66,8 +75,9 @@
       "view": "board",
       "target": "crime",
       "dossier": "crime",
-      "page": 5,
+      "page": 1,
       "anchor": "scene",
+      "focus": ".report",
       "clue": "21:00 · Police report · The most traded stocks carry the gap."
     },
     {
@@ -89,7 +99,9 @@
           "crowd"
         ]
       ],
-      "linger": 600
+      "linger": 600,
+      "scene": "Three suspects are pinned on the board: risk, news and the crowd. Each has a motive and an alibi we can check with data. The Illuminati are crossed out: no conspiracy theory.",
+      "action": "Read the suspects board"
     },
     {
       "id": "risk",
@@ -100,7 +112,9 @@
       "dossier": "risk",
       "page": 1,
       "anchor": "risk",
-      "clue": "00:30 · Risk · The clock alone leaves the case open."
+      "clue": "00:30 · Risk · Two extra days bring no clear bonus.",
+      "scene": "Folder 2, the first interrogation. If the night pays for the risk of holding a stock while the market is closed, a weekend (65½ hours) should pay more than a weeknight (17½ hours).",
+      "action": "Question risk"
     },
     {
       "id": "news",
@@ -111,7 +125,9 @@
       "dossier": "news",
       "page": 1,
       "anchor": "news",
-      "clue": "03:00 · News · The filing clock explains timing. The gap remains uncertain."
+      "clue": "03:00 · News · The filing clock explains timing. The gap remains uncertain.",
+      "scene": "Folder 3, the second interrogation. Firms often publish after the close. If the news did it, the gap should shrink once the nights with an 8-K filing are set aside.",
+      "action": "Question the news"
     },
     {
       "id": "crowd",
@@ -122,34 +138,135 @@
       "dossier": "crowd",
       "page": 1,
       "anchor": "crowd",
-      "clue": "06:00 · The crowd · The next night rises. The average session gives some back."
+      "clue": "06:00 · The crowd · The next night rises. The average session gives some back.",
+      "scene": "Folder 4, the third interrogation. When a company is in the news, people order in the evening and buy at the open, then the price falls back during the day. If so, a burst of attention should be followed by a high night and a low day: a hangover.",
+      "action": "Question the crowd"
+    },
+    {
+      "id": "experiment",
+      "title": "The mix-up",
+      "clock": "06:30",
+      "view": "desk",
+      "target": "phone",
+      "dossier": "experiment",
+      "page": 1,
+      "clue": "06:30 · The mix-up · Confused tickers neither prove nor clear the crowd.",
+      "ring": true,
+      "sound": "ring",
+      "scene": "A wrong number. When Ford (F) is in the news, some investors buy FORD by mistake, a tiny unrelated company. The note lists the pairs we followed. If FORD gains overnight, the cause is demand, not news. Open the file to see whether any pair stands out.",
+      "replay": true,
+      "action": "Answer the phone"
+    },
+    {
+      "id": "act",
+      "title": "The case file",
+      "clock": "06:59",
+      "view": "desk",
+      "target": "caseFile",
+      "dossier": "act",
+      "page": 1,
+      "anchor": "act-verdict",
+      "clue": "06:59 · Interrogations closed. Time for the line-up.",
+      "closeFile": true,
+      "prelude": {
+        "view": "board",
+        "linger": 1600
+      },
+      "scene": "The three interrogations are over and the case file is stamped closed. Look at the board: each suspect's polaroid now carries the stamp its interrogation ended with.",
+      "replay": true,
+      "action": "Open the case file"
+    },
+    {
+      "id": "lineup",
+      "title": "The line-up",
+      "clock": "07:00",
+      "view": "lineup",
+      "target": "parade",
+      "dossier": "lineup",
+      "page": 1,
+      "anchor": "lineup",
+      "clue": "07:00 · The crowd's nights carry 7 times their share of the gap.",
+      "card": "exhibit-l",
+      "threads": [
+        [
+          "exhibit-l",
+          "crowd"
+        ],
+        [
+          "exhibit-l",
+          "news"
+        ]
+      ],
+      "scene": "The suspects now stand side by side on the right wall. Height is the share of the gap a suspect's nights earn, divided by their share of all nights. An innocent suspect stands on the dashed line, ×1. The crowd stands at ×7.2.",
+      "replay": true,
+      "action": "Read the line-up"
     },
     {
       "id": "stopped",
       "title": "Has the crime stopped?",
       "clock": "07:30",
       "view": "seat",
+      "target": "calendar",
       "dossier": "stopped",
       "page": 1,
       "anchor": "stopped",
-      "clue": "07:30 · Exhibit H · Twenty-two years of nights."
+      "clue": "07:30 · The gap faded for the largest stocks, not for the average one.",
+      "calendar": true,
+      "card": "exhibit-m",
+      "scene": "On the wall: the night − day gap before and after 2008, the year three researchers made the anomaly public. Where the money is (SPY, the most traded stocks and ETFs) the gap collapsed. For the average stock it did not: the change is within the noise.",
+      "replay": true,
+      "action": "Read the wall chart"
+    },
+    {
+      "id": "witness",
+      "title": "The witness",
+      "clock": "08:00",
+      "view": "witness",
+      "target": "witnessChair",
+      "dossier": "witness",
+      "page": 1,
+      "anchor": "witness",
+      "clue": "08:00 · The witness reads the close, not the news.",
+      "card": "exhibit-o",
+      "scene": "A witness takes the chair: a machine learning model that, every evening at 16:00, ranks about 2,500 stocks by their chance of a good night. If it can pick the nights that pay, someone could take the loot. The cards on the table are the game: try to beat it.",
+      "replay": true,
+      "action": "Question the witness"
+    },
+    {
+      "id": "costs",
+      "title": "The price tag",
+      "clock": "08:30",
+      "view": "safe",
+      "target": "vault",
+      "dossier": "costs",
+      "page": 1,
+      "anchor": "costs",
+      "clue": "08:30 · Too costly to rob.",
+      "safe": true,
+      "card": "exhibit-k",
+      "scene": "The safe holds the night's loot. Put $1 in SPY only at night, from 1998 to 2020, and it became $4.74: one brick per dollar, the marked one is yours. But each night is a round trip, 5,598 of them, and each pays a small cost. Watch the dial raise that cost. At 2.8 basis points (0.028%) a night, only your $1 is left: that is the break-even. Above it, the night loses money.",
+      "replay": true,
+      "action": "Open the safe"
     },
     {
       "id": "verdict",
-      "title": "The verdict",
+      "title": "The final verdict",
       "clock": "09:30",
       "view": "desk",
+      "target": "verdict",
       "dossier": "verdict",
       "page": 1,
       "anchor": "verdict",
-      "clue": "09:30 · The verdict.",
-      "target": "verdict",
+      "clue": "09:30 · The final verdict.",
       "prelude": {
         "view": "board",
         "linger": 2600
       },
       "dawn": true,
-      "verdictFolder": true
+      "verdictFolder": true,
+      "stamps": true,
+      "scene": "09:30, the market opens. The board carries the final stamps: risk not supported, news an accomplice, the crowd the prime suspect. The verdict folder is open on the desk.",
+      "action": "Read the verdict"
     },
     {
       "id": "investigators",
@@ -161,7 +278,9 @@
       "page": 1,
       "anchor": "verdict",
       "dawn": true,
-      "verdictFolder": true
+      "verdictFolder": true,
+      "scene": "The case is closed. The last card on the board: who investigated.",
+      "action": "Meet the investigators"
     }
   ]
 }

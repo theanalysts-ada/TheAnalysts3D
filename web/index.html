@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121415">
+  <link rel="icon" href="data:,">
   <title>Night Shift</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,13 +16,24 @@
 </head>
 <body>
   <section id="entry" aria-label="Start investigation">
-    <button id="start" type="button">Start</button>
+    <div class="intro">
+      <p class="intro-kicker">TheAnalysts · EPFL, Applied Data Analysis · A data story</p>
+      <h1 class="intro-title">Night Shift</h1>
+      <p class="intro-lead">Who makes money while Wall Street sleeps? Spend one night in a detective's office, from the 16:00 close to the 09:30 open, and follow our investigation of 22 years of US stock prices.</p>
+      <ul class="intro-list">
+        <li>Go at your own pace: each step shows a clue in the room, and you open its file when you are ready.</li>
+        <li>Lost the thread? The <strong>Notebook</strong>, at the top of the screen, keeps every clue found so far: a short summary of the night.</li>
+        <li>Prefer to read? <strong>Read the case as an article</strong>, at the top of the screen, opens the same story as a scrolling page.</li>
+      </ul>
+    </div>
+    <button id="start" type="button">Start the investigation</button>
+    <a class="intro-article" href="https://theanalysts-ada.github.io/Project_ADA_Stock_Markets_TheAnalysts/" target="_blank" rel="noreferrer">Read the case as an article</a>
     <progress id="room-progress" aria-label="Loading the investigation room" max="100" value="0" hidden></progress>
     <p id="entry-error" role="alert" hidden></p>
   </section>
   <main id="room" aria-label="Investigation room" inert>
     <div id="viewport" class="viewport">
-      <canvas id="scene" aria-hidden="true"></canvas>
+      <canvas id="room-canvas" aria-hidden="true"></canvas>
       <div id="dawn" class="dawn" aria-hidden="true"></div>
       <div id="hotspots" class="hotspots" aria-label="Evidence in this view"></div>
     </div>
@@ -33,13 +45,27 @@
         <div id="hud-progress" class="hud-progress" role="progressbar" aria-label="Investigation progress" aria-valuemin="1"><span></span></div>
       </div>
       <button type="button" class="hud-button" data-open-notebook>Notebook <span id="notebook-count" class="hud-count">0</span></button>
+      <button type="button" class="hud-button" id="sound-toggle" aria-pressed="false">Sound off</button>
       <a id="article-link" class="hud-button" href="https://theanalysts-ada.github.io/Project_ADA_Stock_Markets_TheAnalysts/" target="_blank" rel="noreferrer">Read the case as an article</a>
     </header>
     <button id="resume" class="resume" type="button" hidden>Resume the investigation</button>
+    <section id="scene-card" class="scene-card" aria-labelledby="scene-title" hidden>
+      <p id="scene-clock" class="scene-clock"></p>
+      <h2 id="scene-title" class="scene-title"></h2>
+      <p id="scene-text" class="scene-text"></p>
+      <div class="scene-actions">
+        <button id="scene-back" type="button" aria-label="Previous step"><span aria-hidden="true">‹</span></button>
+        <button id="scene-replay" type="button">Play again</button>
+        <button id="scene-open" type="button" class="scene-open">Open the file</button>
+      </div>
+    </section>
     <nav aria-label="Camera positions" class="view-tabs">
       <button type="button" data-view="seat" aria-pressed="true">Seat</button>
       <button type="button" data-view="board" aria-pressed="false">Evidence board</button>
       <button type="button" data-view="desk" aria-pressed="false">Desk files</button>
+      <button type="button" data-view="lineup" aria-pressed="false">Line-up</button>
+      <button type="button" data-view="witness" aria-pressed="false">Witness</button>
+      <button type="button" data-view="safe" aria-pressed="false">Safe</button>
     </nav>
   </main>
   <dialog id="file" aria-label="Dossier">

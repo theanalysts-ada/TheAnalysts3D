@@ -10,7 +10,7 @@ const files = new Map();
 
 export function getData(path) {
   if (!files.has(path)) {
-    files.set(path, fetch(`data/${path}`).then(response => {
+    files.set(path, fetch(`data/${path}`, { cache: "no-cache" }).then(response => {
       if (!response.ok) throw new Error(`data/${path}: ${response.status}`);
       return response.json();
     }).catch(error => { files.delete(path); throw error; }));
@@ -322,7 +322,7 @@ function intervals(block) {
   return figure;
 }
 
-/* Exhibit H: three-year rolling means of night and day returns, one portfolio at a time. */
+/* Exhibit K: three-year rolling means of night and day returns, one portfolio at a time. */
 function rolling(block) {
   const host = el("div", "chart-host");
   const info = readout("Move over the chart to read the values.");

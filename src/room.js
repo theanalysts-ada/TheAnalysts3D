@@ -5,13 +5,16 @@ import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import digitFont from "./dossier-digits.json";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { loadDossier, renderPage } from "./dossier/reader.js";
+import { unmount } from "./dossier/site.js";
 import { state as storyState } from "./story/state.js";
 import { createDeskProps } from "./objects/desk-props.js";
 import { addSuspectPhotos } from "./objects/suspect-photos.js";
+import { createStoryObjects, storyMinutes } from "./objects/story-objects.js";
+import { playSound, setSound, soundOn } from "./story/sound.js";
 
 const room = document.querySelector("#room");
 const viewport = document.querySelector("#viewport");
-const canvas = document.querySelector("#scene");
+const canvas = document.querySelector("#room-canvas");
 const hotspots = document.querySelector("#hotspots");
 const status = document.querySelector("#view-status");
 const dialog = document.querySelector("#file");
@@ -23,8 +26,13 @@ const pagePosition = document.querySelector("#page-position");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const labels = { board:"Inspect the evidence board", desk:"Look down at the desk files", crime:"Open The Crime", data:"Open The Data",
   risk:"Open Risk", news:"Open News", crowd:"Open The Crowd", illuminatis:"Open Illuminatis", investigators:"Open Investigators", verdict:"Open The verdict",
+  phone:"Answer the phone: the mix-up", caseFile:"Open the case file", calendar:"Read the calendar: has the crime stopped?",
+  lineup:"Walk to the line-up", parade:"Open The line-up", witness:"Walk to the witness", witnessChair:"Question the witness",
+  safe:"Walk to the safe", vault:"Open The price tag", envelopes:"Open The bet",
   deskLamp:"Desk lamp", boardLamp:"Board lamp" };
-const headers = { seat:"Seated view", board:"Evidence board", desk:"Desk files" };
+const headers = { seat:"Seated view", board:"Evidence board", desk:"Desk files", lineup:"The line-up", witness:"The witness", safe:"The safe" };
+// Objects that open a dossier: [dossier, exhibit to scroll to]. Others open the dossier of the same name.
+const files = { envelopes:["bet"], phone:["experiment"], caseFile:["act"], calendar:["stopped"], parade:["lineup"], witnessChair:["witness"], vault:["costs"] };
 const geometry = window.ROOM_GEOMETRY;
 const YAW = THREE.MathUtils.degToRad(11);
 const PITCH = THREE.MathUtils.degToRad(7);
@@ -77,28 +85,41 @@ function getTargets(target) {
     return {key,box,point:vec(item.point),center:vec(item.center),extent:b.clone().sub(a).set(Math.abs(b.x-a.x),Math.abs(b.y-a.y),Math.abs(b.z-a.z))};
   });
 }
-const targets = Object.fromEntries(Object.keys(headers).map(key=>[key,getTargets(key)]));
-function lampTarget(view,key,center,size) {
+const targets = Object.fromEntries(["seat","board","desk"].map(key=>[key,getTargets(key)]));
+for (const key of ["lineup","witness","safe"]) targets[key]=[];
+function lampTarget(view,key,center,size,stay=false) {
   const position=vec(center);
   const dimensions=vec(size);
   targets[view].push({
-    key, center:position, point:position.clone().add(vec([0,0,.053])),
+    key, center:position, point:position.clone().add(vec([0,0,.053])), stay,
     extent:dimensions, box:new THREE.Box3().setFromCenterAndSize(position,dimensions)
   });
 }
 lampTarget("seat","deskLamp",[-.8182,1.3958,.8647],[.19,.16,.18]);
 lampTarget("board","boardLamp",[.65,3.005,-3.153],[1.51,.108,.13]);
 
+// The old city behind the window is replaced by the story sky (objects/story-objects.js):
+// triangles entirely outside the left wall are dropped.
+function dropOutside(g) {
+  if (!g.index) return g;
+  const x = g.attributes.position.array, i = g.index.array, kept = [];
+  for (let k = 0; k < i.length; k += 3) {
+    if (x[3*i[k]] < -3.6 && x[3*i[k+1]] < -3.6 && x[3*i[k+2]] < -3.6) continue;
+    kept.push(i[k], i[k+1], i[k+2]);
+  }
+  g.setIndex(kept);
+  return g;
+}
+
 function mergeStatic(world) {
   const pool = new Map();
   world.updateMatrixWorld(true);
   world.traverse(mesh => {
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-    const g = mesh.geometry.clone();
+    const g = dropOutside(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
     for (const name of Object.keys(g.attributes)) {
       if (!["position","normal","uv"].includes(name)) g.deleteAttribute(name);
     }
-    g.applyMatrix4(mesh.matrixWorld);
     const key = mesh.material.uuid + Object.keys(g.attributes).sort().join() + Boolean(g.index);
     if (!pool.has(key)) pool.set(key,{material:mesh.material, parts:[]});
     pool.get(key).parts.push(g);
@@ -169,6 +190,7 @@ function render(now) {
   updateBoardLight(now);
   updateThreads(now);
   if (deskProps?.tick(now)) dirty=true;
+  if (storyObjects?.tick(now)) dirty=true;
   if (flight) {
     const t = Math.min(1,(now-flight.start)/flight.ms);
     const s = t*t*t*(10+t*(-15+6*t));
@@ -224,7 +246,7 @@ function renderHotspots() {
     if (key.endsWith("Lamp")) {
       button.dataset.lamp=key;
       button.setAttribute("aria-pressed",String(key==="deskLamp"?lampOn:boardLampOn));
-    } else if (view==="seat") button.dataset.view=key;
+    } else if (geometry.poses[key]) button.dataset.view=key;
     else button.dataset.file=key;
     readyButtons.set(key,button);
   }
@@ -259,7 +281,7 @@ canvas.addEventListener("click",event=>{
   const key=hit(event);
   if (!key) return;
   if (key.endsWith("Lamp")) activateLamp(key);
-  else if (view==="seat") go(key);
+  else if (geometry.poses[key]) go(key);
   else selectFile(key,readyButtons.get(key));
 });
 function hit(event) {
@@ -274,14 +296,19 @@ function hit(event) {
   return hitKey;
 }
 
-function closeUp(target,anchor) {
+// With the tour's card open at the bottom of the screen, the object is framed smaller and higher.
+function closeUp(target,anchor,card=false) {
   const vfov = 32;
   const normal = target === "desk" ? vec([0,.955,.297]) : vec([0,.015,1]);
   const height = target === "desk" ? anchor.extent.z : anchor.extent.y;
   const width = anchor.extent.x;
-  const fit = Math.max(height,width/1.6) / (2 * Math.tan(THREE.MathUtils.degToRad(vfov/2)) * .83);
-  const position = anchor.center.clone().addScaledVector(normal,Math.max(.64,fit));
-  return {position,focus:anchor.center.clone(),vfov};
+  const half = Math.tan(THREE.MathUtils.degToRad(vfov/2));
+  const fit = Math.max(height,width/1.6) / (2 * half * (card ? .6 : .83));
+  const distance = Math.max(.64,fit);
+  const up = vec([0,1,0]).addScaledVector(normal,-normal.y).normalize();
+  const shift = card ? -distance*half*.3 : 0;
+  const position = anchor.center.clone().addScaledVector(normal,distance).addScaledVector(up,shift);
+  return {position,focus:anchor.center.clone().addScaledVector(up,shift),vfov};
 }
 
 function updateBookButtons() {
@@ -292,7 +319,7 @@ function updateBookButtons() {
   nextPage.setAttribute("aria-label","Next page");
 }
 
-async function turnPage(number, animate=true) {
+async function turnPage(number, animate=true, focus=null) {
   if (!dossier || !dialog.open || number<1 || number>dossier.pages.length) return;
   const version=++pageVersion;
   const current=()=>version===pageVersion && dialog.open;
@@ -310,10 +337,16 @@ async function turnPage(number, animate=true) {
       ],{duration:140,easing:"ease-in"}).finished;
       if (!current()) return;
     }
+    unmount(pages);
     pages.replaceChildren(sheet);
     // Bars and other animated blocks start once the sheet is on screen.
     requestAnimationFrame(()=>sheet.classList.add("is-shown"));
     reading.scrollTop=0;
+    if (sheet.mount) {
+      await sheet.mount();
+      if (!current()) return;
+    }
+    scrollToFocus(focus,false);
     pageNumber=number;
     pagePosition.textContent=`Page ${number} of ${dossier.pages.length}`;
     if (shouldTurn) {
@@ -325,6 +358,15 @@ async function turnPage(number, animate=true) {
   } catch(error) {
     if (current()) { console.error(error); showDossierError(); }
   }
+}
+
+// A stop can point at one exhibit of a long chapter (a CSS selector): the dossier scrolls to it.
+function scrollToFocus(focus,smooth=true) {
+  const target=focus && pages.querySelector(focus);
+  if (!target) return;
+  const figure=target.closest("figure, .report, .board, .paper-box") || target;
+  const top=figure.getBoundingClientRect().top-reading.getBoundingClientRect().top+reading.scrollTop-96;
+  reading.scrollTo({top:Math.max(0,top),behavior:smooth && !reduceMotion.matches ? "smooth" : "auto"});
 }
 
 function showDossierError() {
@@ -341,10 +383,10 @@ function separateCloseUp() {
 }
 
 // Fly to the object of a dossier: back to its view, then a close-up of the object.
-async function frameObject(target,key) {
+async function frameObject(target,key,card=false) {
   if (ready && (view!==target || flight) && !await go(target,true)) return false;
   const token=++navigation;
-  const anchor=key && targets[target].find(t=>t.key===key);
+  const anchor=key && targets[target].find(t=>t.key===key && !t.stay);
   if (!ready) return true;
   if (!anchor) {
     const pose=poseFor(target);
@@ -354,13 +396,14 @@ async function frameObject(target,key) {
     return token===navigation;
   }
   framing=true;
-  if (!await move(closeUp(target,anchor),830) || token!==navigation) return false;
+  if (!await move(closeUp(target,anchor,card),830) || token!==navigation) return false;
   await separateCloseUp();
   return token===navigation;
 }
 
-async function openDossier(id,page,trigger) {
+async function openDossier(id,page,trigger,focus=null) {
   closeFocus=trigger;
+  sceneCard.hidden=true;
   pages.replaceChildren();
   pageNumber=wantedPage=page;
   dossier=null;
@@ -377,7 +420,7 @@ async function openDossier(id,page,trigger) {
     if (isCurrent()) {
       dossier=loaded;
       dialog.setAttribute("aria-label",loaded.title);
-      await turnPage(page,false);
+      await turnPage(page,false,focus);
     }
   } catch(error) {
     if (isCurrent()) { console.error(error); showDossierError(); }
@@ -386,9 +429,10 @@ async function openDossier(id,page,trigger) {
 
 async function selectFile(key,trigger) {
   if (!labels[key] || dialog.open || touring) return;
-  const target=targets.desk.some(item=>item.key===key) ? "desk" : "board";
+  const target=Object.keys(targets).find(v=>targets[v].some(item=>item.key===key)) || "board";
   if (!await frameObject(target,key)) return;
-  await openDossier(key,1,trigger);
+  const [id,focus]=files[key] || [key];
+  await openDossier(id,1,trigger,focus);
 }
 
 // ---- The guided investigation: an ordered list of stops (web/content/story.json). ----
@@ -423,8 +467,8 @@ function updateHud() {
 }
 
 function notebookEntries() {
-  return story.stops.filter((stop,i)=>reached.has(i) && stop.clue).map(stop=>
-    typeof stop.clue==="string" ? stop.clue : stop.clue[storyState.bet]).filter(Boolean);
+  return story.stops.map((stop,index)=>({index,text:reached.has(index) && stop.clue ? (typeof stop.clue==="string" ? stop.clue : stop.clue[storyState.bet]) : null}))
+    .filter(entry=>entry.text);
 }
 
 function updateTourButtons() {
@@ -473,43 +517,85 @@ async function goToStop(index) {
   stopIndex=index;
   history.replaceState(null,"",`#${stop.id}`);
   touring=true;
+  sceneCard.hidden=true;
   reached.add(index);
   document.body.classList.add("is-touring");
   resumeButton.hidden=true;
   hud.hidden=false;
   updateHud();
-  setDawn(!!stop.dawn);
+  const forward=index>previousIndex;
+  storyObjects?.setClock(stop.clock,previousIndex>=0);
+  setDaylight(storyObjects ? storyObjects.daylight(storyMinutes(stop.clock)) : (stop.dawn ? 1 : 0));
   deskProps?.setVerdict(!!stop.verdictFolder,storyState.bet);
-  if (dialog.open && dossier?.id===stop.dossier) {
+  // The room as it is at this stop; what happens at the stop itself is played on arrival.
+  storyObjects?.settle(forward ? index-1 : index,story.stops);
+  setStamps(forward ? index-1 : index,false);
+  if (dialog.open && dossier?.id===stop.dossier && !stop.scene) {
     syncThreads(index,false);
-    await turnPage(stop.page);
+    if (pageNumber===stop.page && wantedPage===stop.page) { scrollToFocus(stop.focus); updateBookButtons(); }
+    else await turnPage(stop.page,true,stop.focus);
     return;
   }
   closeQuietly();
-  const forward=index>previousIndex;
   const wait=ms=>reduceMotion.matches || !ms ? Promise.resolve() : new Promise(resolve=>setTimeout(resolve,ms));
   // A first look somewhere else before the stop itself (the whole board at dawn, before the verdict).
   if (stop.prelude && forward) {
     if (!await frameObject(stop.prelude.view,null) || token!==tourToken) return;
     syncThreads(index,false);
+    await wait(400);
+    setStamps(index,true);
     await wait(stop.prelude.linger);
     if (token!==tourToken) return;
   }
-  if (!await frameObject(stop.view,stop.target) || token!==tourToken) return;
+  if (!await frameObject(stop.view,stop.target,!!stop.scene) || token!==tourToken) return;
   if (stop.verdictFolder && forward) {
     await deskProps?.openFolder();
     if (token!==tourToken) return;
   }
+  setStamps(index,false);
+  await storyObjects?.arrive(stop,forward);
+  if (token!==tourToken) return;
   // A moment in the room: new threads are drawn, or the board is seen in full, before reading.
   const drawing=syncThreads(index,forward);
   const linger=reduceMotion.matches ? 0 : Math.max(drawing ? drawing+400 : 0,forward ? stop.linger||0 : 0);
   if (linger) await new Promise(resolve=>setTimeout(resolve,linger));
   if (token!==tourToken) return;
-  await openDossier(stop.dossier,stop.page,null);
+  // A step with something to see in the room waits for the reader before opening its file.
+  if (stop.scene) showScene(stop);
+  else await openDossier(stop.dossier,stop.page,null,stop.focus);
 }
+
+const sceneCard=document.querySelector("#scene-card");
+function showScene(stop) {
+  sceneCard.querySelector("#scene-clock").textContent=`${stop.clock} · New York`;
+  sceneCard.querySelector("#scene-title").textContent=stop.title;
+  sceneCard.querySelector("#scene-text").textContent=stop.scene;
+  sceneCard.querySelector("#scene-open").textContent=stop.action || "Open the file";
+  sceneCard.querySelector("#scene-back").disabled=stopIndex<=0;
+  sceneCard.querySelector("#scene-replay").hidden=!stop.replay;
+  resumeButton.hidden=true;
+  sceneCard.hidden=false;
+  sceneCard.querySelector("#scene-open").focus({preventScroll:true});
+}
+sceneCard.querySelector("#scene-open").addEventListener("click",()=>{
+  const stop=currentStop();
+  sceneCard.hidden=true;
+  openDossier(stop.dossier,stop.page,null,stop.focus);
+});
+sceneCard.querySelector("#scene-back").addEventListener("click",()=>goToStop(stopIndex-1));
+// Play the step again: the room goes back to how it was, then the object moves once more.
+sceneCard.querySelector("#scene-replay").addEventListener("click",async ()=>{
+  const stop=currentStop();
+  storyObjects?.settle(stopIndex-1,story.stops);
+  setStamps(stopIndex-1,false);
+  await new Promise(resolve=>setTimeout(resolve,400));
+  setStamps(stopIndex,true);
+  await storyObjects?.arrive(stop,true);
+});
 
 function endTour() {
   touring=false;
+  sceneCard.hidden=true;
   closeQuietly();
   document.body.classList.remove("is-touring");
   resumeButton.hidden=true;
@@ -519,7 +605,7 @@ function endTour() {
 }
 
 async function startStory() {
-  const response=await fetch("content/story.json");
+  const response=await fetch("content/story.json",{cache:"no-cache"});
   if (!response.ok) throw new Error(`content/story.json: ${response.status}`);
   story=await response.json();
   hudProgress.setAttribute("aria-valuemax",String(story.stops.length));
@@ -531,9 +617,15 @@ async function startStory() {
 
 function openNotebook() {
   const entries=notebookEntries();
-  notebookClues.replaceChildren(...entries.map(text=>{
+  // Each clue is a way back to the stop where it was found.
+  notebookClues.replaceChildren(...entries.map(({text,index})=>{
     const item=document.createElement("li");
-    item.textContent=text;
+    const back=document.createElement("button");
+    back.type="button";
+    back.className="notebook-clue";
+    back.textContent=text;
+    back.addEventListener("click",()=>{ notebook.close(); goToStop(index); });
+    item.append(back);
     return item;
   }));
   if (!entries.length) {
@@ -550,13 +642,31 @@ document.addEventListener("story:bet",()=>{
   if (touring) { updateBookButtons(); updateHud(); }
 });
 
-// Dawn: a warm light rises over the room at the verdict.
+// Daylight: a warm light over the room at dusk (16:00) and from first light to the opening bell.
 const dawn=document.querySelector("#dawn");
-function setDawn(on) { dawn.classList.toggle("is-on",on); }
+function setDaylight(level) { dawn.style.opacity=String(level); }
+
+// Stamps on the suspect polaroids: each interrogation's own stamp once the case file is closed
+// (06:59), then the final verdict at 09:30. Texts come from the site's chapters.
+let stampTexts=null;
+function setStamps(index,play) {
+  if (!storyObjects || !stampTexts || !story) return;
+  const at=id=>story.stops.findIndex(s=>s.id===id);
+  const texts=index>=at("verdict") ? stampTexts.verdict : index>=at("act") ? stampTexts.chapters : null;
+  for (const key of ["risk","news","crowd"]) {
+    if (texts?.[key]) storyObjects.stamp(key,texts[key],play); else storyObjects.unstamp(key);
+  }
+  dirty=true;
+}
+document.addEventListener("story:sound",event=>playSound(event.detail));
+const soundToggle=document.querySelector("#sound-toggle");
+function showSound() { soundToggle.setAttribute("aria-pressed",String(soundOn())); soundToggle.textContent=soundOn() ? "Sound on" : "Sound off"; }
+soundToggle.addEventListener("click",()=>{ setSound(!soundOn()); showSound(); playSound("paper"); });
+showSound();
 document.querySelectorAll("[data-open-notebook]").forEach(b=>b.addEventListener("click",openNotebook));
 document.querySelector("#close-notebook").addEventListener("click",()=>notebook.close());
 notebook.addEventListener("click",event=>{ if (event.target===notebook) notebook.close(); });
-resumeButton.addEventListener("click",()=>goToStop(stopIndex));
+resumeButton.addEventListener("click",()=>currentStop()?.scene ? showScene(currentStop()) : goToStop(stopIndex));
 
 room.addEventListener("click",event=>{
   const control=event.target.closest("button");
@@ -591,6 +701,9 @@ dialog.addEventListener("close",()=>{
   resetDialog();
   updateBookButtons();
   if (touring) {
+    // Back in the room: the step's card again, or a way back into the investigation.
+    const stop=currentStop();
+    if (stop?.scene) { showScene(stop); return; }
     resumeButton.hidden=false;
     move(poseFor(view),760).then(()=>resumeButton.focus({preventScroll:true}));
     return;
@@ -708,6 +821,7 @@ const threads=new Map();
 
 // Where the strings were pinned in the Blender scene (board surface coordinates).
 const pins={ crime:[.53,2.42], data:[-.41,1.6], risk:[1.27,2.04], news:[1.83,2.04], crowd:[1.03,1.3] };
+let storyObjects=null;
 function pinPoint(key) {
   const [x,y]=pins[key];
   return new THREE.Vector3(x,y,-2.992);
@@ -845,6 +959,32 @@ function addDossierNumbers() {
   });
 }
 
+// The objects of the night (objects/story-objects.js) and what they need from the site's chapters.
+async function addStoryObjects() {
+  const html=await fetch("site/sections.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>d.sections).catch(()=>({}));
+  const parse=id=>{ const el=document.createElement("div"); el.innerHTML=html[id]||""; return el; };
+  const verdictBoard=parse("verdict").querySelector("#verdict-board");
+  storyObjects=createStoryObjects(scene,{reduceMotion,polaroids:geometry.targets.board,board:verdictBoard});
+  const chapterStamp=id=>parse(id).querySelector(".chapter > .stamp")?.textContent.trim();
+  const finalStamp=id=>verdictBoard?.querySelector(`[data-card="${id}"] .stamp`)?.textContent.trim();
+  stampTexts={
+    chapters:Object.fromEntries(["risk","news","crowd"].map(id=>[id,chapterStamp(id)])),
+    verdict:Object.fromEntries(["risk","news","crowd"].map(id=>[id,finalStamp(id)])),
+  };
+  for (const [key,{view,center,size}] of Object.entries(storyObjects.targets)) {
+    if (key!=="clock") lampTarget(view,key,center,size);
+  }
+  for (const [view,pose] of Object.entries(storyObjects.poses)) {
+    geometry.poses[view]=pose;
+    lampTarget("seat",view,pose.focus,[.5,.5,.5],true);
+  }
+  // In front of each new view, the object that opens its dossier.
+  lampTarget("lineup","parade",[3.1,1.2,-.6],[.2,1.6,3.2],true);
+  lampTarget("witness","witnessChair",[2.6,.7,1.75],[.6,1.2,.6],true);
+  lampTarget("safe","vault",[-2.95,.4,2.3],[.6,.8,.7],true);
+  for (const id of ["exhibit-l","exhibit-m","exhibit-o","exhibit-k"]) pins[id]=storyObjects.cardPin(id);
+}
+
 async function loadRoomAssets(loader, progress) {
   const fractions=[0,0,0];
   const report=(index,value)=>{
@@ -893,6 +1033,8 @@ async function loadRoom(progress) {
     addSuspectPhotos(scene,geometry.targets.board).then(()=>{ dirty=true; });
     deskProps=createDeskProps(scene,reduceMotion);
     lampTarget("desk","verdict",deskProps.folderTarget.center,deskProps.folderTarget.size);
+    lampTarget("desk","envelopes",[.07,.97,1.445],[.52,.02,.22]);
+    await addStoryObjects();
     const found=new Set();
     staticModel.traverse(obj=>{
       const material=obj.material;
@@ -909,6 +1051,10 @@ async function loadRoom(progress) {
     await renderer.compileAsync(scene,camera);
     ready=true;
     render(performance.now());
+    // Test hook for screenshots (only with ?debug in the URL).
+    if (new URLSearchParams(location.search).has("debug")) {
+      window.nightShift={THREE,scene,camera,base,go,goToStop,openDossier,move,poseFor,redraw:()=>{ dirty=true; }};
+    }
     return true;
   } catch(error) {
     console.error(error);

@@ -3,8 +3,28 @@
   "title": "Investigators",
   "pages": [
     [
-      { "type": "heading", "text": "Investigators" },
-      { "type": "list", "items": ["Sara El Harti", "Omar Berrada", "Ismail Moudden", "Rania El Kasmi", "Majd El Blidi"] }
+      {
+        "type": "kicker",
+        "text": "Case closed · TheAnalysts · EPFL, Applied Data Analysis"
+      },
+      {
+        "type": "heading",
+        "text": "The investigators"
+      },
+      {
+        "type": "lead",
+        "text": "Five investigators followed the night from 16:00 to the opening bell."
+      },
+      {
+        "type": "team",
+        "members": [
+          "Omar Berrada",
+          "Majd El Blidi",
+          "Sara El Harti",
+          "Rania El Kasmi",
+          "Ismail Moudden"
+        ]
+      }
     ]
   ]
 }

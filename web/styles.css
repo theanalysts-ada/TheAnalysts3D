@@ -33,11 +33,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid #e8cfab; outline-offs
   color: #242524;
 }
 #start:hover { background: #faf1da; }
+/* The opening screen: what this is and how to read it. */
+.intro { width: min(560px, calc(100vw - 40px)); color: #ece4cd; text-align: center; }
+.intro-kicker { margin: 0; color: #8fb3ff; font: 500 .78rem "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.intro-title { margin: .4rem 0 .6rem; font: 400 clamp(2.6rem, 8vw, 4rem)/1 "DM Serif Display", Georgia, serif; }
+.intro-lead { margin: 0 0 1rem; font: 400 1.05rem/1.55 Inter, system-ui, sans-serif; }
+.intro-list { margin: 0; padding: 0; list-style: none; color: #c9c4ba; font: 400 .92rem/1.5 Inter, system-ui, sans-serif; }
+.intro-list li + li { margin-top: .5rem; }
+.intro-article { color: #c9c4ba; font: 500 .9rem Inter, system-ui, sans-serif; }
+.intro-article:hover { color: #ece4cd; }
 #room-progress { width: min(12rem, 65vw); height: .35rem; accent-color: #ece4cd; }
 #entry-error { margin: 0 1rem; font-size: .9rem; text-align: center; }
 #room { position: relative; height: 100svh; min-height: 280px; overflow: hidden; }
-.viewport, #scene, .hotspots { position: absolute; inset: 0; width: 100%; height: 100%; }
-#scene { display: block; }
+.viewport, #room-canvas, .hotspots { position: absolute; inset: 0; width: 100%; height: 100%; }
+#room-canvas { display: block; }
 .hotspots { pointer-events: none; }
 .hotspot {
   position: absolute; display: grid; place-items: center; width: 36px; height: 36px;
@@ -144,7 +153,7 @@ dialog::backdrop { background: rgba(5, 8, 16, .58); backdrop-filter: blur(3px); 
   color-scheme: light;
 }
 /* Paper objects inside the dossier (cards, envelopes, report) keep dark ink and the darker series colours. */
-.case-card, .suspect-card, .police-report, .envelope, .bet-result {
+.paper:not(.site-sheet) .case-card, .paper:not(.site-sheet) .suspect-card, .police-report, .envelope, .paper:not(.site-sheet) .bet-result {
   --ink: #1c1a17;
   --muted: #5a544a;
   --night: #2b4c9a;
@@ -187,7 +196,7 @@ dialog::backdrop { background: rgba(5, 8, 16, .58); backdrop-filter: blur(3px); 
 .paper-chart-note { margin: .8rem 0 0; color: var(--muted); font-size: .85rem; }
 .paper-note { padding: 12px 16px; border-left: 3px solid var(--night); border-radius: 0 6px 6px 0; background: rgba(43, 76, 154, .07); }
 .paper-note p { margin: 0; }
-.paper-label { margin: 0 0 4px; color: var(--muted); font: 400 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.paper:not(.site-sheet) .paper-label { margin: 0 0 4px; color: var(--muted); font: 400 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .paper-stamp {
   display: inline-block; padding: 4px 12px; border: 3px solid var(--stamp); border-radius: 4px;
   color: var(--stamp); font: 600 1rem/1.3 var(--mono);
@@ -275,6 +284,23 @@ dialog .story-hud { position: absolute; }
   min-height: 48px; padding: .6rem 1.6rem; border: 0; border-radius: 6px; background: #ece4cd; color: #242524; font-weight: 600;
 }
 .resume:hover { background: #faf1da; }
+/* What the object in the room shows, before the file is opened: the reader moves on when ready. */
+.scene-card {
+  position: absolute; z-index: 2; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px)); padding: 16px 20px 14px; border-radius: 4px;
+  background: #f1ebde; color: #1c1a17; box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+  font: 400 .98rem/1.55 Inter, system-ui, sans-serif;
+}
+.scene-card[hidden] { display: none; }
+.scene-clock { margin: 0; color: #2b4c9a; font: 500 .78rem "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.scene-title { margin: 2px 0 6px; font: 400 1.5rem/1.15 "DM Serif Display", Georgia, serif; }
+.scene-text { margin: 0 0 12px; }
+.scene-actions { display: flex; gap: 8px; align-items: center; }
+.scene-actions button { min-height: 40px; padding: 0 14px; border: 1px solid rgba(28, 26, 23, .3); border-radius: 6px; background: transparent; color: inherit; font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
+.scene-actions button:hover { background: rgba(28, 26, 23, .07); }
+.scene-actions .scene-open { margin-left: auto; border-color: #1c1a17; background: #1c1a17; color: #f1ebde; }
+.scene-actions .scene-open:hover { background: #3a352d; }
+@media (max-width: 560px) { .scene-card { padding: 12px 14px; font-size: .9rem; } .scene-title { font-size: 1.25rem; } }
 .page-arrows button#next-page { width: auto; min-width: 43px; gap: 8px; padding: 0 12px 4px; grid-auto-flow: column; }
 .next-label { font: 600 .9rem/1 system-ui, sans-serif; padding-top: 4px; }
 #next-page:not(:disabled) { background: #ece4cd; color: #242524; }
@@ -364,12 +390,12 @@ button.legend-item:hover { background: rgba(28, 26, 23, .06); }
 .envelope-text { font-size: .9rem; }
 .envelope[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
 .bet-hint { margin: .6rem 0 0; color: var(--muted); font-size: .85rem; }
-.bet-result { padding: 14px 18px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-.bet-result .paper-text { font-size: 1.15rem; }
+.paper:not(.site-sheet) .bet-result { padding: 14px 18px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.paper:not(.site-sheet) .bet-result .paper-text { font-size: 1.15rem; }
 
 .case-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-.case-card { padding: 12px 14px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-.case-card p { margin: 0; }
+.paper:not(.site-sheet) .case-card { padding: 12px 14px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.paper:not(.site-sheet) .case-card p { margin: 0; }
 .case-name { font-weight: 600; font-size: .92rem; min-height: 2.5em; }
 .case-pair { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-top: 6px !important; font: 600 .9rem var(--mono); }
 .ticker-search { padding: 16px 18px; border: 1px solid var(--rule); border-radius: 6px; background: rgba(28, 26, 23, .04); }
@@ -382,15 +408,15 @@ button.legend-item:hover { background: rgba(28, 26, 23, .06); }
 .police-report ol { margin: 0; padding-left: 1.2rem; }
 .police-report li + li { margin-top: .6rem; }
 .suspects { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.suspect-card { padding: 14px 14px 16px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); font-size: .92rem; }
-.suspect-card p { margin: 0 0 6px; }
+.paper:not(.site-sheet) .suspect-card { padding: 14px 14px 16px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); font-size: .92rem; }
+.paper:not(.site-sheet) .suspect-card p { margin: 0 0 6px; }
 .suspect-name { margin: 0 0 8px; font: 400 1.6rem/1.1 var(--serif); }
-.suspect-card--cold { background: #e6e1d4; }
+.paper:not(.site-sheet) .suspect-card--cold { background: #e6e1d4; }
 .paper-stamp--open { opacity: 1; }
 .cost label { font-weight: 600; }
 .paper-range { width: 100%; margin: 10px 0; accent-color: var(--night); }
-.cost-rows { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
-.cost-rows dd { margin: 0; font-weight: 700; text-align: right; }
+.paper:not(.site-sheet) .cost-rows { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.paper:not(.site-sheet) .cost-rows dd { margin: 0; font-weight: 700; text-align: right; }
 
 /* Dawn at the verdict: warm light rising from the bottom of the room. */
 .dawn {
@@ -402,3 +428,58 @@ button.legend-item:hover { background: rgba(28, 26, 23, .06); }
 }
 .dawn.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .dawn { transition: none; } }
+
+/* Chapters of the scrolling site (dossier/site.js), printed on the dossier's paper:
+   the site's dark-page colours are swapped for dark ink and the darker series colours. */
+.pages:has(.site-sheet) { max-width: 960px; }
+.paper.site-sheet {
+  --night: #2b4c9a;
+  --day: #8a4f00;
+  --neutral: #6b665c;
+  --ink: #1c1a17;
+  --ink-2: #3a352d;
+  --muted: #5a544a;
+  --line: rgba(28, 26, 23, .16);
+  --dash: rgba(28, 26, 23, .32);
+  --stamp: #b03a2e;
+  width: min(920px, 100%);
+  padding: clamp(24px, 5%, 48px) clamp(18px, 5%, 48px) 48px;
+  background: #f1ebde;
+  color: var(--ink);
+}
+.paper.site-sheet > .chapter { padding: 0; border: 0; }
+.paper.site-sheet a { color: var(--day); }
+.paper.site-sheet .chapter + .chapter, .paper.site-sheet .act { border-color: rgba(28, 26, 23, .12); }
+.paper.site-sheet .btn[aria-pressed="true"] { background: rgba(28, 26, 23, .1); }
+.paper.site-sheet .btn--night[aria-pressed="true"] { background: rgba(43, 76, 154, .15); }
+.paper.site-sheet .btn--day[aria-pressed="true"] { background: rgba(138, 79, 0, .15); }
+.paper.site-sheet .btn--stamp[aria-pressed="true"] { background: rgba(176, 58, 46, .12); }
+.paper.site-sheet a:hover { color: #5c3500; }
+.paper.site-sheet .bet-result { background: #fbf8f1; border-color: rgba(28, 26, 23, .12); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.paper.site-sheet .lookup { background: rgba(28, 26, 23, .04); }
+.paper.site-sheet .lookup input { background: #fbf8f1; color: var(--ink); }
+.paper.site-sheet .clock-face { background: rgba(251, 248, 241, .85); }
+.paper.site-sheet .game { background: rgba(28, 26, 23, .05); }
+.paper.site-sheet .wall { background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 42.5px), rgba(28, 26, 23, .05); }
+/* Boards of three suspects: two cards, then the third one centred under them (not alone on the left). */
+.paper.site-sheet .board:not(.board--verdict) { display: flex; flex-wrap: wrap; justify-content: center; }
+.paper.site-sheet .board:not(.board--verdict) > .suspect-card { flex: 0 1 300px; }
+/* The case file: a stamp on each suspect, then "Interrogations closed" over the whole file. */
+.paper.site-sheet .card-stamp { align-self: center; margin-top: auto; opacity: 0; transform: rotate(-6deg) scale(2); transition: opacity .25s ease-in, transform .25s ease-in; }
+.paper.site-sheet .card-stamp.is-down { opacity: 1; transform: rotate(-6deg); }
+.paper.site-sheet .file-board.is-waiting .case-closed { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2.2); }
+@media (prefers-reduced-motion: reduce) { .paper.site-sheet .card-stamp { transition: none; } }
+/* On a phone the sheet keeps the screen width; wide charts shrink instead of pushing it. */
+.paper.site-sheet, .paper.site-sheet * { min-width: 0; }
+.paper.site-sheet > * { max-width: 100%; }
+.paper.site-sheet[aria-busy="true"] { min-height: 60vh; }
+
+/* The investigators' page: one card and one detective per member. */
+.team { position: relative; padding-top: 12px; }
+.team-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin: 0 0 8px; padding: 0; list-style: none; }
+.team-card { text-align: center; padding: 14px 10px 16px; border-radius: 3px; background: #fbf8f1; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); border-top: 3px solid var(--stamp); }
+.team-card .paper-label { margin-bottom: 6px; }
+.team-name { margin: 0; font: 400 1.2rem/1.15 var(--serif); }
+.team-figure { display: block; width: 72px; margin: 0 auto 8px; }
+.team-figure svg { display: block; width: 100%; height: auto; }
+.team-card:nth-child(odd) .team-figure { transform: scaleX(-1); }
