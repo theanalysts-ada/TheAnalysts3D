@@ -1,0 +1,18 @@
+{
+  "id": "bet",
+  "title": "The bet",
+  "pages": [
+    [
+      { "type": "kicker", "text": "16:00 · New York · The market closes" },
+      { "type": "heading", "text": "Who makes money while Wall Street sleeps?" },
+      { "type": "lead", "text": "Every evening the market closes. Every morning it reopens at a new price. Somewhere in between, money moves. You have one dollar and 22 years. Where do you put it?" },
+      { "type": "choice", "hint": "Open one envelope to place your bet.", "source": "SPY · 1998–2020",
+        "options": [
+          { "id": "night", "name": "Night", "label": "Hold it only at night",
+            "result": "Good instinct. Held only overnight, your dollar became {n:$4.74}. Held only during the day, it would have shrunk to {d:$0.80}." },
+          { "id": "day", "name": "Day", "label": "Hold it only during the day",
+            "result": "Surprised? Held only during the day, your dollar shrank to {d:$0.80}. Held only overnight, it became {n:$4.74}." }
+        ] }
+    ]
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "investigators",
+  "title": "Investigators",
+  "pages": [
+    [
+      { "type": "heading", "text": "Investigators" },
+      { "type": "list", "items": ["Sara El Harti", "Omar Berrada", "Ismail Moudden", "Rania El Kasmi", "Majd El Blidi"] }
+    ]
+  ]
+}

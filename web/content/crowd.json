@@ -1,0 +1,92 @@
+{
+  "id": "crowd",
+  "title": "The Crowd",
+  "pages": [
+    [
+      {
+        "type": "kicker",
+        "text": "06:00 · Interrogation n°3 · The crowd"
+      },
+      {
+        "type": "heading",
+        "text": "Can temporary attention push prices up?"
+      },
+      {
+        "type": "paragraph",
+        "text": "A stock's volume spikes when daily trading exceeds three times its trailing 20-session mean. If a burst of buying pushes price up and the pressure fades, we expect stronger returns overnight followed by a weaker session."
+      },
+      {
+        "type": "paragraph",
+        "text": "Volume flags trading activity. News can make the same flag light up."
+      },
+      {
+        "type": "source",
+        "part": "Part V"
+      }
+    ],
+    [
+      {
+        "type": "heading",
+        "text": "The next night rises. The average session gives some back."
+      },
+      {
+        "type": "paragraph",
+        "text": "The mean return pattern at the three-times threshold is visible the following day. The median also shows the overnight rise. The mean intraday drop is driven by a subset of losses and does not show up in the median."
+      },
+      {
+        "type": "chart",
+        "kind": "bars",
+        "title": "Mean returns around a volume spike",
+        "note": "Baseline values are approximate. The event study measures an association.",
+        "rows": [
+          {
+            "label": "Overnight baseline",
+            "value": 0.06,
+            "display": "+0.06%",
+            "tone": "night"
+          },
+          {
+            "label": "Next overnight",
+            "value": 0.15,
+            "display": "+0.15%",
+            "tone": "night"
+          },
+          {
+            "label": "Intraday baseline",
+            "value": -0.03,
+            "display": "−0.03%",
+            "tone": "day"
+          },
+          {
+            "label": "Next intraday",
+            "value": -0.07,
+            "display": "−0.07%",
+            "tone": "day"
+          }
+        ]
+      },
+      {
+        "type": "source",
+        "part": "Part V, P2 event study"
+      }
+    ],
+    [
+      {
+        "type": "heading",
+        "text": "A case of mistaken ticker identity"
+      },
+      {
+        "type": "paragraph",
+        "text": "**FORD** was Forward Industries. **F** is Ford Motor. If Ford attracts investors who trade the wrong symbol, the other stock might move too."
+      },
+      {
+        "type": "paragraph",
+        "text": "The placebo comparison had 34 events and a p-value of 0.17. This one pair is an illustration of how the hypothesis can be tested."
+      },
+      {
+        "type": "source",
+        "part": "Part VI"
+      }
+    ]
+  ]
+}

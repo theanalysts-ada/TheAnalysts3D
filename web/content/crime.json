@@ -1,0 +1,60 @@
+{
+  "id": "crime",
+  "title": "The Crime",
+  "pages": [
+    [
+      { "type": "kicker", "text": "18:00 · The crime scene" },
+      { "type": "heading", "text": "First, the facts." },
+      { "type": "label", "text": "Exhibit A · What happened?" },
+      { "type": "subheading", "text": "SPY, 1998–2020: the night earns, the day loses" },
+      { "type": "chart", "kind": "spy",
+        "alt": "Line chart, log scale: value of one dollar invested in SPY from 1998 to 2020, held only at night, only during the day, or all the time.",
+        "caption": "Value of $1 invested in SPY, the largest US stock-market fund, held only overnight (close to next open), only during the trading day (open to close), or all the time. Log scale. Click a legend item to hide a line." },
+      { "type": "bigNumber", "value": "117%", "text": "of SPY's total return was earned at night. More than all of it: over 22 years, the trading day lost money. One dollar became {n:$4.74} at night, {d:$0.80} during the day, and $3.80 held all the time." }
+    ],
+    [
+      { "type": "label", "text": "Exhibit B · 19:00 · An isolated case?" },
+      { "type": "subheading", "text": "The same crime, everywhere we looked" },
+      { "type": "cases", "items": [
+        { "name": "SPY (the market)", "night": "4.74", "day": "0.80" },
+        { "name": "Stocks, weighted by traded value", "night": "21.79", "day": "0.27" },
+        { "name": "Stocks, equal-weighted", "night": "8.03", "day": "1.20" },
+        { "name": "ETFs, equal-weighted", "night": "26.37", "day": "0.14" }
+      ] },
+      { "type": "chart", "kind": "gaps",
+        "alt": "Histogram of the annualised night minus day gap of each ticker.",
+        "text": {
+          "stocks": "The night beats the day for 57% of the 4,310 stocks with at least one year of data.",
+          "etfs": "The night beats the day for 88% of the 946 ETFs with at least one year of data."
+        } },
+      { "type": "tickerSearch", "intro": "See the night and day record of any stock or ETF in our sample. One stock is noisy: the crime is a fact about portfolios, not about every single name." }
+    ],
+    [
+      { "type": "label", "text": "Exhibit C · 20:00 · The night of the crash" },
+      { "type": "subheading", "text": "February–March 2020: the crash happened at night" },
+      { "type": "chart", "kind": "crash",
+        "alt": "Line chart: value of one dollar in SPY from 3 February to 1 April 2020, held only at night or only during the day." },
+      { "type": "paragraph", "text": "Over the COVID crash, one dollar in SPY held only at night fell to {n:$0.74}. Held only during the day, it ended at {d:$1.04}." }
+    ],
+    [
+      { "type": "label", "text": "Exhibit D · 21:00 · Crime or chance?" },
+      { "type": "subheading", "text": "Annualised night − day gap, with its 95% interval" },
+      { "type": "chart", "kind": "intervals",
+        "alt": "Forest plot: annualised night minus day gap and its 95% interval for SPY and four portfolios, with or without dividends.",
+        "text": {
+          "with": "Every interval excludes zero. SPY's comes closest: its lower bound is 0.3% a year. Now remove the dividends.",
+          "without": "Dividends land at night: on the day a stock goes ex-dividend, its price drops at the open, and the dividend is counted in the overnight return. Without them, SPY (5.5%) and equal-weighted stocks (4.8%) can no longer be told apart from zero. Part of the loot was a mechanical effect, not a mystery. But not all of it: heavily traded stocks and ETFs keep a clear gap."
+        } },
+      { "type": "note", "text": "Main test: a 21-day block bootstrap of the daily night − day gap, fixed on 25 Nov 2026, after the feedback on our first results. Each interval covers the middle 95% of the mean gap over 1,000 resampled histories." }
+    ],
+    [
+      { "type": "policeReport", "items": [
+        "The crime is real and robust for large, heavily traded stocks and for ETFs.",
+        "For SPY and equal-weighted stocks it is real but fragile: dividends explain 26% of SPY's gap and 38% of the equal-weighted stock gap.",
+        "Victim profile: the most traded fifth of stocks shows the largest gap, 10.3% a year [3.3; 18.9]. These stocks tend to draw the most news and attention: a lead for the suspects."
+      ] },
+      { "type": "forensicsLab", "part": "Part II", "text": "We started from 8,049 tickers and kept 5,103 stocks and 1,376 ETFs, from 1998 to 2020: a liquidity filter that only uses the previous day, corrected data errors, and no foreign, leveraged or inverse funds. Main test: a 21-day block bootstrap of the daily night − day gap; check: a regression with errors clustered by date. The portfolio results hold with 5- and 63-day blocks, without extreme days, without 2008 and 2020, and without volatility and commodity funds. SPY is the borderline case." },
+      { "type": "closing", "text": "So who did it?" }
+    ]
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "article": "https://theanalysts-ada.github.io/Project_ADA_Stock_Markets_TheAnalysts/",
+  "stops": [
+    {
+      "id": "bet",
+      "title": "The bet",
+      "clock": "16:00",
+      "view": "desk",
+      "dossier": "bet",
+      "page": 1,
+      "anchor": "bet",
+      "requires": "bet",
+      "clue": {
+        "night": "16:00 · My bet: the night.",
+        "day": "16:00 · My bet: the day."
+      }
+    },
+    {
+      "id": "exhibit-a",
+      "title": "Exhibit A",
+      "clock": "18:00",
+      "view": "board",
+      "target": "crime",
+      "dossier": "crime",
+      "page": 1,
+      "anchor": "chart-spy",
+      "clue": "18:00 · Exhibit A · SPY: the night earns, the day loses."
+    },
+    {
+      "id": "exhibit-b",
+      "title": "Exhibit B",
+      "clock": "19:00",
+      "view": "board",
+      "target": "crime",
+      "dossier": "crime",
+      "page": 2,
+      "anchor": "chart-gaps",
+      "clue": "19:00 · Exhibit B · The same crime, everywhere."
+    },
+    {
+      "id": "exhibit-c",
+      "title": "Exhibit C",
+      "clock": "20:00",
+      "view": "board",
+      "target": "crime",
+      "dossier": "crime",
+      "page": 3,
+      "anchor": "chart-covid",
+      "clue": "20:00 · Exhibit C · The crash happened at night."
+    },
+    {
+      "id": "exhibit-d",
+      "title": "Exhibit D",
+      "clock": "21:00",
+      "view": "board",
+      "target": "crime",
+      "dossier": "crime",
+      "page": 4,
+      "anchor": "chart-intervals",
+      "clue": "21:00 · Exhibit D · Not chance, partly dividends."
+    },
+    {
+      "id": "report",
+      "title": "The police report",
+      "clock": "21:00",
+      "view": "board",
+      "target": "crime",
+      "dossier": "crime",
+      "page": 5,
+      "anchor": "scene",
+      "clue": "21:00 · Police report · The most traded stocks carry the gap."
+    },
+    {
+      "id": "suspects",
+      "title": "The suspects",
+      "clock": "22:00",
+      "view": "board",
+      "dossier": "suspects",
+      "page": 1,
+      "anchor": "suspects",
+      "clue": "22:00 · Three suspects: Risk, News, the crowd. Cold case: the ETF riddle.",
+      "threads": [
+        [
+          "crime",
+          "news"
+        ],
+        [
+          "crime",
+          "crowd"
+        ]
+      ],
+      "linger": 600
+    },
+    {
+      "id": "risk",
+      "title": "Interrogation n°1 · Risk",
+      "clock": "00:30",
+      "view": "desk",
+      "target": "risk",
+      "dossier": "risk",
+      "page": 1,
+      "anchor": "risk",
+      "clue": "00:30 · Risk · The clock alone leaves the case open."
+    },
+    {
+      "id": "news",
+      "title": "Interrogation n°2 · News",
+      "clock": "03:00",
+      "view": "desk",
+      "target": "news",
+      "dossier": "news",
+      "page": 1,
+      "anchor": "news",
+      "clue": "03:00 · News · The filing clock explains timing. The gap remains uncertain."
+    },
+    {
+      "id": "crowd",
+      "title": "Interrogation n°3 · The crowd",
+      "clock": "06:00",
+      "view": "desk",
+      "target": "crowd",
+      "dossier": "crowd",
+      "page": 1,
+      "anchor": "crowd",
+      "clue": "06:00 · The crowd · The next night rises. The average session gives some back."
+    },
+    {
+      "id": "stopped",
+      "title": "Has the crime stopped?",
+      "clock": "07:30",
+      "view": "seat",
+      "dossier": "stopped",
+      "page": 1,
+      "anchor": "stopped",
+      "clue": "07:30 · Exhibit H · Twenty-two years of nights."
+    },
+    {
+      "id": "verdict",
+      "title": "The verdict",
+      "clock": "09:30",
+      "view": "desk",
+      "dossier": "verdict",
+      "page": 1,
+      "anchor": "verdict",
+      "clue": "09:30 · The verdict.",
+      "target": "verdict",
+      "prelude": {
+        "view": "board",
+        "linger": 2600
+      },
+      "dawn": true,
+      "verdictFolder": true
+    },
+    {
+      "id": "investigators",
+      "title": "The investigators",
+      "clock": "09:30",
+      "view": "board",
+      "target": "investigators",
+      "dossier": "investigators",
+      "page": 1,
+      "anchor": "verdict",
+      "dawn": true,
+      "verdictFolder": true
+    }
+  ]
+}

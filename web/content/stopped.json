@@ -1,0 +1,120 @@
+{
+  "id": "stopped",
+  "title": "Has the crime stopped?",
+  "pages": [
+    [
+      {
+        "type": "kicker",
+        "text": "07:30 · Has the crime stopped?"
+      },
+      {
+        "type": "heading",
+        "text": "Twenty-two years of nights"
+      },
+      {
+        "type": "label",
+        "text": "Exhibit H · The long run"
+      },
+      {
+        "type": "subheading",
+        "text": "On three-year windows, the night is ahead of the day most of the time"
+      },
+      {
+        "type": "chart",
+        "kind": "rolling",
+        "alt": "Line chart: mean overnight and intraday returns over the previous three years, annualised, from 2001 to 2020.",
+        "caption": "For each date, the mean overnight and intraday returns of the previous 756 trading days (about three years), in % a year. Only past days enter each window."
+      },
+      {
+        "type": "paragraph",
+        "text": "The night stays ahead of the day in 99% of three-year windows for stocks weighted by traded value, and in 72% for SPY. The crime has lasted twenty-two years, with a few pauses."
+      },
+      {
+        "type": "paragraph",
+        "text": "The night stays ahead of the day in 99% of three-year windows for stocks weighted by traded value, and in 72% for SPY. The crime has lasted twenty-two years, with a few pauses. But did it get smaller once it was known?"
+      }
+    ],
+    [
+      {
+        "type": "label",
+        "text": "Exhibit I · Before and after 2009"
+      },
+      {
+        "type": "subheading",
+        "text": "The gap shrank where most money trades"
+      },
+      {
+        "type": "paragraph",
+        "text": "Cliff, Cooper and Gulen published the anomaly in 2008. We compare the night − day gap before 2009 and from 2009."
+      },
+      {
+        "type": "chart",
+        "kind": "bars",
+        "title": "Night − day gap, % a year",
+        "rows": [
+          {
+            "label": "SPY · before 2009",
+            "value": 15.8,
+            "display": "+15.8%",
+            "tone": "night"
+          },
+          {
+            "label": "SPY · from 2009",
+            "value": -0.9,
+            "display": "-0.9%",
+            "tone": "neutral"
+          },
+          {
+            "label": "Stocks, by traded value · before 2009",
+            "value": 29.0,
+            "display": "+29.0%",
+            "tone": "night"
+          },
+          {
+            "label": "Stocks, by traded value · from 2009",
+            "value": 8.9,
+            "display": "+8.9%",
+            "tone": "neutral"
+          },
+          {
+            "label": "ETFs, by traded value · before 2009",
+            "value": 25.9,
+            "display": "+25.9%",
+            "tone": "night"
+          },
+          {
+            "label": "ETFs, by traded value · from 2009",
+            "value": 3.2,
+            "display": "+3.2%",
+            "tone": "neutral"
+          },
+          {
+            "label": "Stocks, equal-weighted · before 2009",
+            "value": 5.8,
+            "display": "+5.8%",
+            "tone": "night"
+          },
+          {
+            "label": "Stocks, equal-weighted · from 2009",
+            "value": 9.6,
+            "display": "+9.6%",
+            "tone": "neutral"
+          }
+        ],
+        "note": "Change for SPY: −16.6 points, 95% interval [−31.9, −0.5]. Equal-weighted stocks: +3.8 [−7.9, 17.0]."
+      },
+      {
+        "type": "paragraph",
+        "text": "In SPY the gap almost vanished. In small stocks, which count as much as large ones in the equal-weighted book, it did not. The crime has not stopped: it has **moved to small stocks**. We cannot say the publication caused it, since the crisis and faster electronic trading came at the same time."
+      },
+      {
+        "type": "source",
+        "part": "Part VII.2"
+      },
+      {
+        "type": "closing",
+        "text": "So can anyone still profit from the night?"
+      }
+    ]
+  ]
+}

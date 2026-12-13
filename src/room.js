@@ -4,7 +4,10 @@ import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import digitFont from "./dossier-digits.json";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { drawPdfPage, loadPdf, watchPdfPage } from "./pdf-reader.js";
+import { loadDossier, renderPage } from "./dossier/reader.js";
+import { state as storyState } from "./story/state.js";
+import { createDeskProps } from "./objects/desk-props.js";
+import { addSuspectPhotos } from "./objects/suspect-photos.js";
 
 const room = document.querySelector("#room");
 const viewport = document.querySelector("#viewport");
@@ -19,7 +22,7 @@ const nextPage = document.querySelector("#next-page");
 const pagePosition = document.querySelector("#page-position");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const labels = { board:"Inspect the evidence board", desk:"Look down at the desk files", crime:"Open The Crime", data:"Open The Data",
-  risk:"Open Risk", news:"Open News", crowd:"Open The Crowd", illuminatis:"Open Illuminatis", investigators:"Open Investigators",
+  risk:"Open Risk", news:"Open News", crowd:"Open The Crowd", illuminatis:"Open Illuminatis", investigators:"Open Investigators", verdict:"Open The verdict",
   deskLamp:"Desk lamp", boardLamp:"Board lamp" };
 const headers = { seat:"Seated view", board:"Evidence board", desk:"Desk files" };
 const geometry = window.ROOM_GEOMETRY;
@@ -44,8 +47,7 @@ let view = "seat";
 let flight = null;
 let framing = false;
 let navigation = 0;
-let pdfTask = null;
-let pdfDocument = null;
+let dossier = null;
 let pageNumber = 1;
 let wantedPage = 1;
 let pageVersion = 0;
@@ -60,6 +62,7 @@ let boardIntensity = -1;
 let dossierVersion = 0;
 let closeFocus = null;
 let previousTime = performance.now();
+let deskProps = null;
 
 function vec(arr) { return new THREE.Vector3(...arr); }
 function poseFor(target) {
@@ -136,7 +139,7 @@ function projectTargets() {
     const button = readyButtons.get(key);
     if (!button) continue;
     point.copy(anchor).project(camera);
-    button.hidden = !ready || !!flight || framing || point.z > 1 || Math.abs(point.x) > .98 || Math.abs(point.y) > .98;
+    button.hidden = !ready || touring || !!flight || framing || point.z > 1 || Math.abs(point.x) > .98 || Math.abs(point.y) > .98;
     button.style.left = `${50+point.x*50}%`;
     button.style.top = `${50-point.y*50}%`;
   }
@@ -164,6 +167,8 @@ function render(now) {
   const dt = Math.min((now-previousTime)/1000,.05);
   previousTime=now;
   updateBoardLight(now);
+  updateThreads(now);
+  if (deskProps?.tick(now)) dirty=true;
   if (flight) {
     const t = Math.min(1,(now-flight.start)/flight.ms);
     const s = t*t*t*(10+t*(-15+6*t));
@@ -246,11 +251,11 @@ async function go(target, prior) {
 }
 
 canvas.addEventListener("pointermove",event=>{
-  if (!ready || flight || framing || dialog.open) return;
+  if (!ready || touring || flight || framing || dialog.open) return;
   canvas.style.cursor=hit(event)?"pointer":"default";
 });
 canvas.addEventListener("click",event=>{
-  if (!ready || flight || framing || dialog.open) return;
+  if (!ready || touring || flight || framing || dialog.open) return;
   const key=hit(event);
   if (!key) return;
   if (key.endsWith("Lamp")) activateLamp(key);
@@ -280,53 +285,53 @@ function closeUp(target,anchor) {
 }
 
 function updateBookButtons() {
-  prevPage.disabled=!pdfDocument || wantedPage<=1;
-  nextPage.disabled=!pdfDocument || wantedPage>=pdfDocument.numPages;
+  if (touring) { updateTourButtons(); return; }
+  nextLabel.textContent="";
+  prevPage.disabled=!dossier || wantedPage<=1;
+  nextPage.disabled=!dossier || wantedPage>=dossier.pages.length;
+  nextPage.setAttribute("aria-label","Next page");
 }
 
 async function turnPage(number, animate=true) {
-  if (!pdfDocument || !dialog.open || number<1 || number>pdfDocument.numPages) return;
+  if (!dossier || !dialog.open || number<1 || number>dossier.pages.length) return;
   const version=++pageVersion;
   const current=()=>version===pageVersion && dialog.open;
   const direction=number>=pageNumber?1:-1;
   wantedPage=number;
   updateBookButtons();
   try {
-    const sheet=await drawPdfPage(pdfDocument,number,pages,current);
-    if (!sheet || !current()) return;
+    const sheet=renderPage(dossier,number);
     const last=pages.firstElementChild;
-    const shouldTurn=animate && last?.matches(".pdf-page") && !reduceMotion.matches;
+    const shouldTurn=animate && last?.matches(".paper") && !reduceMotion.matches;
     if (shouldTurn) {
-      const hinge=direction>0?"left center":"right center";
       await last.animate([
-        {opacity:1,transform:"rotateY(0deg)",transformOrigin:hinge},
-        {opacity:.16,transform:`rotateY(${-direction*47}deg)`,transformOrigin:hinge}
+        {opacity:1,transform:"translateX(0)"},
+        {opacity:0,transform:`translateX(${-direction*24}px)`}
       ],{duration:140,easing:"ease-in"}).finished;
       if (!current()) return;
     }
     pages.replaceChildren(sheet);
-    watchPdfPage(sheet);
+    // Bars and other animated blocks start once the sheet is on screen.
+    requestAnimationFrame(()=>sheet.classList.add("is-shown"));
     reading.scrollTop=0;
     pageNumber=number;
-    pagePosition.textContent=`Page ${number} of ${pdfDocument.numPages}`;
+    pagePosition.textContent=`Page ${number} of ${dossier.pages.length}`;
     if (shouldTurn) {
-      const hinge=direction>0?"right center":"left center";
       sheet.animate([
-        {opacity:.38,transform:`rotateY(${direction*37}deg)`,transformOrigin:hinge},
-        {opacity:1,transform:"rotateY(0deg)",transformOrigin:hinge}
-      ],{duration:210,easing:"ease-out"});
+        {opacity:0,transform:`translateX(${direction*24}px)`},
+        {opacity:1,transform:"translateX(0)"}
+      ],{duration:220,easing:"ease-out"});
     }
   } catch(error) {
-    if (current()) { console.error(error); showPdfError(); }
+    if (current()) { console.error(error); showDossierError(); }
   }
 }
 
-function showPdfError() {
+function showDossierError() {
   const error=document.createElement("p");
-  error.className="pdf-error";
+  error.className="dossier-error";
   error.setAttribute("role","alert");
-  error.textContent="The PDF could not be opened.";
-  watchPdfPage();
+  error.textContent="The dossier could not be opened.";
   pages.replaceChildren(error);
 }
 
@@ -335,40 +340,223 @@ function separateCloseUp() {
   return new Promise(resolve => setTimeout(resolve,340));
 }
 
-async function selectFile(key,trigger) {
-  if (!labels[key] || dialog.open) return;
-  const target=targets.desk.some(item=>item.key===key) ? "desk" : "board";
-  if (ready && (view!==target || flight) && !await go(target,true)) return;
+// Fly to the object of a dossier: back to its view, then a close-up of the object.
+async function frameObject(target,key) {
+  if (ready && (view!==target || flight) && !await go(target,true)) return false;
   const token=++navigation;
-  const anchor=targets[target].find(t=>t.key===key);
-  if (ready && anchor) {
-    framing=true;
-    if (!await move(closeUp(target,anchor),830) || token!==navigation) return;
-    await separateCloseUp();
-    if (token!==navigation) return;
+  const anchor=key && targets[target].find(t=>t.key===key);
+  if (!ready) return true;
+  if (!anchor) {
+    const pose=poseFor(target);
+    // Leaving a close-up of another object in the same view.
+    if (base.position.distanceTo(pose.position)>.01 && !await move(pose,760)) return false;
+    framing=false;
+    return token===navigation;
   }
+  framing=true;
+  if (!await move(closeUp(target,anchor),830) || token!==navigation) return false;
+  await separateCloseUp();
+  return token===navigation;
+}
 
+async function openDossier(id,page,trigger) {
   closeFocus=trigger;
   pages.replaceChildren();
-  pageNumber=wantedPage=1;
-  pdfDocument=null;
+  pageNumber=wantedPage=page;
+  dossier=null;
   updateBookButtons();
   reading.scrollTop=0;
-  dialog.setAttribute("aria-label",labels[key]);
-  dialog.showModal();
+  dialog.setAttribute("aria-label",labels[id] || "Dossier");
+  if (!dialog.open) dialog.showModal();
+  // The clock bar stays readable above the dossier.
+  if (touring) dialog.prepend(hud);
   const version=++dossierVersion;
   const isCurrent=()=>version===dossierVersion && dialog.open;
   try {
-    pdfTask=loadPdf(`dossiers/${key}.pdf`);
-    const document=await pdfTask.promise;
+    const loaded=await loadDossier(id);
     if (isCurrent()) {
-      pdfDocument=document;
-      await turnPage(1,false);
+      dossier=loaded;
+      dialog.setAttribute("aria-label",loaded.title);
+      await turnPage(page,false);
     }
   } catch(error) {
-    if (isCurrent()) { console.error(error); showPdfError(); }
+    if (isCurrent()) { console.error(error); showDossierError(); }
   }
 }
+
+async function selectFile(key,trigger) {
+  if (!labels[key] || dialog.open || touring) return;
+  const target=targets.desk.some(item=>item.key===key) ? "desk" : "board";
+  if (!await frameObject(target,key)) return;
+  await openDossier(key,1,trigger);
+}
+
+// ---- The guided investigation: an ordered list of stops (web/content/story.json). ----
+const hud=document.querySelector("#story-hud");
+const hudClock=document.querySelector("#hud-clock");
+const hudStop=document.querySelector("#hud-stop");
+const hudProgress=document.querySelector("#hud-progress");
+const articleLink=document.querySelector("#article-link");
+const resumeButton=document.querySelector("#resume");
+const nextLabel=document.querySelector("#next-label");
+const notebook=document.querySelector("#notebook");
+const notebookClues=document.querySelector("#notebook-clues");
+let story=null;
+let stopIndex=-1;
+let touring=false;
+let switching=false;
+let tourToken=0;
+const reached=new Set();
+
+function currentStop() { return story?.stops[stopIndex]; }
+
+function updateHud() {
+  const stop=currentStop();
+  if (!stop) return;
+  hudClock.textContent=stop.clock;
+  hudStop.textContent=stop.title;
+  articleLink.href=`${story.article}#${stop.anchor}`;
+  hudProgress.style.setProperty("--progress",`${(stopIndex/(story.stops.length-1))*100}%`);
+  hudProgress.setAttribute("aria-valuenow",String(stopIndex+1));
+  hudProgress.setAttribute("aria-valuetext",`${stop.clock}, ${stop.title}, stop ${stopIndex+1} of ${story.stops.length}`);
+  document.querySelector("#notebook-count").textContent=String(notebookEntries().length);
+}
+
+function notebookEntries() {
+  return story.stops.filter((stop,i)=>reached.has(i) && stop.clue).map(stop=>
+    typeof stop.clue==="string" ? stop.clue : stop.clue[storyState.bet]).filter(Boolean);
+}
+
+function updateTourButtons() {
+  const stop=currentStop();
+  const following=story.stops[stopIndex+1];
+  const morePages=dossier && wantedPage<dossier.pages.length && following?.dossier!==dossier.id;
+  const blocked=stop.requires==="bet" && !storyState.bet;
+  prevPage.disabled=stopIndex<=0 && wantedPage<=stop.page;
+  let text;
+  if (blocked) text="Open an envelope first";
+  else if (morePages) text="Next page";
+  else if (following) text=`Next clue: ${following.title}`;
+  else text="Close the case";
+  nextLabel.textContent=text;
+  nextPage.setAttribute("aria-label",text);
+  nextPage.disabled=blocked || !dossier;
+}
+
+function tourNext() {
+  const stop=currentStop();
+  if (!dossier || (stop.requires==="bet" && !storyState.bet)) return;
+  const following=story.stops[stopIndex+1];
+  if (wantedPage<dossier.pages.length && following?.dossier!==dossier.id) turnPage(wantedPage+1);
+  else if (following) goToStop(stopIndex+1);
+  else endTour();
+}
+
+function tourPrevious() {
+  const stop=currentStop();
+  if (wantedPage>stop.page) turnPage(wantedPage-1);
+  else if (stopIndex>0) goToStop(stopIndex-1);
+}
+
+function closeQuietly() {
+  if (!dialog.open) return;
+  resetDialog();
+  switching=true;
+  dialog.close();
+}
+
+async function goToStop(index) {
+  if (!story || index<0 || index>=story.stops.length) return;
+  const stop=story.stops[index];
+  const token=++tourToken;
+  const previousIndex=stopIndex;
+  stopIndex=index;
+  history.replaceState(null,"",`#${stop.id}`);
+  touring=true;
+  reached.add(index);
+  document.body.classList.add("is-touring");
+  resumeButton.hidden=true;
+  hud.hidden=false;
+  updateHud();
+  setDawn(!!stop.dawn);
+  deskProps?.setVerdict(!!stop.verdictFolder,storyState.bet);
+  if (dialog.open && dossier?.id===stop.dossier) {
+    syncThreads(index,false);
+    await turnPage(stop.page);
+    return;
+  }
+  closeQuietly();
+  const forward=index>previousIndex;
+  const wait=ms=>reduceMotion.matches || !ms ? Promise.resolve() : new Promise(resolve=>setTimeout(resolve,ms));
+  // A first look somewhere else before the stop itself (the whole board at dawn, before the verdict).
+  if (stop.prelude && forward) {
+    if (!await frameObject(stop.prelude.view,null) || token!==tourToken) return;
+    syncThreads(index,false);
+    await wait(stop.prelude.linger);
+    if (token!==tourToken) return;
+  }
+  if (!await frameObject(stop.view,stop.target) || token!==tourToken) return;
+  if (stop.verdictFolder && forward) {
+    await deskProps?.openFolder();
+    if (token!==tourToken) return;
+  }
+  // A moment in the room: new threads are drawn, or the board is seen in full, before reading.
+  const drawing=syncThreads(index,forward);
+  const linger=reduceMotion.matches ? 0 : Math.max(drawing ? drawing+400 : 0,forward ? stop.linger||0 : 0);
+  if (linger) await new Promise(resolve=>setTimeout(resolve,linger));
+  if (token!==tourToken) return;
+  await openDossier(stop.dossier,stop.page,null);
+}
+
+function endTour() {
+  touring=false;
+  closeQuietly();
+  document.body.classList.remove("is-touring");
+  resumeButton.hidden=true;
+  framing=false;
+  go("board",true);
+  status.textContent="The case is closed. Walk around the office.";
+}
+
+async function startStory() {
+  const response=await fetch("content/story.json");
+  if (!response.ok) throw new Error(`content/story.json: ${response.status}`);
+  story=await response.json();
+  hudProgress.setAttribute("aria-valuemax",String(story.stops.length));
+  // Coming back from the article: #suspects, #risk… start the investigation at that stop.
+  const linked=story.stops.findIndex(stop=>`#${stop.id}`===location.hash);
+  if (linked>0) for (let i=0;i<linked;i++) reached.add(i);
+  await goToStop(Math.max(0,linked));
+}
+
+function openNotebook() {
+  const entries=notebookEntries();
+  notebookClues.replaceChildren(...entries.map(text=>{
+    const item=document.createElement("li");
+    item.textContent=text;
+    return item;
+  }));
+  if (!entries.length) {
+    const item=document.createElement("li");
+    item.textContent="Nothing yet. Open the first envelope.";
+    notebookClues.append(item);
+  }
+  notebook.showModal();
+}
+
+document.addEventListener("story:bet",()=>{
+  deskProps?.setBet(storyState.bet);
+  dirty=true;
+  if (touring) { updateBookButtons(); updateHud(); }
+});
+
+// Dawn: a warm light rises over the room at the verdict.
+const dawn=document.querySelector("#dawn");
+function setDawn(on) { dawn.classList.toggle("is-on",on); }
+document.querySelectorAll("[data-open-notebook]").forEach(b=>b.addEventListener("click",openNotebook));
+document.querySelector("#close-notebook").addEventListener("click",()=>notebook.close());
+notebook.addEventListener("click",event=>{ if (event.target===notebook) notebook.close(); });
+resumeButton.addEventListener("click",()=>goToStop(stopIndex));
 
 room.addEventListener("click",event=>{
   const control=event.target.closest("button");
@@ -378,26 +566,35 @@ room.addEventListener("click",event=>{
   else if(control.dataset.file)selectFile(control.dataset.file,control);
 });
 document.querySelector("#close-file").addEventListener("click",()=>dialog.close());
-prevPage.addEventListener("click",()=>turnPage(wantedPage-1));
-nextPage.addEventListener("click",()=>turnPage(wantedPage+1));
+prevPage.addEventListener("click",()=>touring ? tourPrevious() : turnPage(wantedPage-1));
+nextPage.addEventListener("click",()=>touring ? tourNext() : turnPage(wantedPage+1));
 dialog.addEventListener("keydown",event=>{
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
+  if (event.target.closest("input, select, textarea")) return;
   event.preventDefault();
-  turnPage(wantedPage+(event.key==="ArrowRight"?1:-1));
+  if (touring) event.key==="ArrowRight" ? tourNext() : tourPrevious();
+  else turnPage(wantedPage+(event.key==="ArrowRight"?1:-1));
 });
-dialog.addEventListener("close",()=>{
+function resetDialog() {
+  room.append(hud);
   ++navigation;
   ++dossierVersion;
   ++pageVersion;
-  pdfDocument=null;
-  updateBookButtons();
+  dossier=null;
   framing=false;
-  const previousTask=pdfTask;
-  pdfTask=null;
-  previousTask?.destroy().catch(()=>{});
-  watchPdfPage();
   pages.replaceChildren();
+}
+dialog.addEventListener("close",()=>{
+  // Moving from one stop to the next closes the dossier without flying back.
+  if (switching) { switching=false; return; }
+  resetDialog();
+  updateBookButtons();
+  if (touring) {
+    resumeButton.hidden=false;
+    move(poseFor(view),760).then(()=>resumeButton.focus({preventScroll:true}));
+    return;
+  }
   const returnTo=closeFocus;
   closeFocus=null;
   room.querySelector(`.view-tabs [data-view="${view}"]`)?.focus({preventScroll:true});
@@ -503,6 +700,121 @@ function addBoardFixture(fixture) {
   }
 }
 
+// ---- Red threads on the evidence board, pinned at the top of two cards. ----
+const threadMaterial=new THREE.MeshBasicMaterial({color:"#8e1d16"});
+const pinMaterial=new THREE.MeshBasicMaterial({color:"#c0392b"});
+const pinGeometry=new THREE.SphereGeometry(.0085,12,8);
+const threads=new Map();
+
+// Where the strings were pinned in the Blender scene (board surface coordinates).
+const pins={ crime:[.53,2.42], data:[-.41,1.6], risk:[1.27,2.04], news:[1.83,2.04], crowd:[1.03,1.3] };
+function pinPoint(key) {
+  const [x,y]=pins[key];
+  return new THREE.Vector3(x,y,-2.992);
+}
+
+// The board model comes with its red strings already in place. Remove the ones that lead to the
+// suspects, so the investigation draws them when the evidence points there.
+function removeBakedThreads(board) {
+  const shape=board.geometry;
+  if (!shape.index) return;
+  board.updateMatrixWorld(true);
+  const position=shape.attributes.position;
+  const index=shape.index.array;
+  const parent=new Int32Array(position.count).map((_,i)=>i);
+  const find=i=>{ while (parent[i]!==i) { parent[i]=parent[parent[i]]; i=parent[i]; } return i; };
+  for (let t=0;t<index.length;t+=3) {
+    const a=find(index[t]);
+    parent[find(index[t+1])]=a;
+    parent[find(index[t+2])]=a;
+  }
+  const boxes=new Map();
+  const v=new THREE.Vector3();
+  for (let i=0;i<position.count;i++) {
+    const root=find(i);
+    if (!boxes.has(root)) boxes.set(root,{box:new THREE.Box3(),count:0});
+    const item=boxes.get(root);
+    item.box.expandByPoint(v.fromBufferAttribute(position,i).applyMatrix4(board.matrixWorld));
+    item.count++;
+  }
+  const illuminatis=geometry.targets.board.illuminatis;
+  const insideIlluminatis=box=>box.min.x>=illuminatis.min[0] && box.max.x<=illuminatis.max[0]
+    && box.min.y>=illuminatis.min[1] && box.max.y<=illuminatis.max[1];
+  const insidePhoto=box=>["risk","news","crowd","illuminatis"].some(key=>{
+    const [x,y]=geometry.targets.board[key].min;
+    return box.min.x>=x+.035 && box.max.x<=x+.448 && box.min.y>=y+.130 && box.max.y<=y+.440;
+  });
+  const strings=new Set();
+  for (const [root,{box,count}] of boxes) {
+    const size=box.getSize(v);
+    const isString=count<=20 && box.min.z>=-3.038 && box.min.z<=-3.005 && size.z>=.006 && Math.max(size.x,size.y)>=.08;
+    // Kept: the string to Illuminatis (it runs past x = 2) and the one from The Data, which backs
+    // the crime from the start rather than pointing to a suspect.
+    const toData=box.min.x<-.3;
+    if (isString && box.max.x<2 && !toData && !insideIlluminatis(box)) strings.add(root);
+    // The old suspect silhouettes: flat pieces lying on a polaroid photo, now repainted
+    // (objects/suspect-photos.js). The pins and the strings across Illuminatis are not flat.
+    if ((count>20 || !insideIlluminatis(box)) && box.min.z>-3.02 && size.z<.002 && insidePhoto(box)) strings.add(root);
+  }
+  const kept=[];
+  for (let t=0;t<index.length;t+=3) if (!strings.has(find(index[t]))) kept.push(index[t],index[t+1],index[t+2]);
+  shape.setIndex(kept);
+}
+
+function addThread(from,to,animate) {
+  const id=`${from}-${to}`;
+  if (threads.has(id) || !pins[from] || !pins[to]) return 0;
+  const a=pinPoint(from), b=pinPoint(to);
+  // A loose string: it sags below the straight line between the two pins.
+  const middle=a.clone().lerp(b,.5);
+  middle.y-=.06+a.distanceTo(b)*.12;
+  middle.z+=.02;
+  const shape=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a,middle,b),80,.0032,6,false);
+  const group=new THREE.Group();
+  const string=new THREE.Mesh(shape,threadMaterial);
+  const total=shape.index.count;
+  const ms=animate && !reduceMotion.matches ? 1300 : 0;
+  shape.setDrawRange(0,ms ? 0 : total);
+  const ends=[a,b].map(p=>{ const pin=new THREE.Mesh(pinGeometry,pinMaterial); pin.position.copy(p); return pin; });
+  ends[1].visible=!ms;
+  group.add(string,...ends);
+  scene.add(group);
+  threads.set(id,{group,shape,total,start:performance.now(),ms,ends});
+  dirty=true;
+  return ms;
+}
+
+function removeThread(id) {
+  const thread=threads.get(id);
+  if (!thread) return;
+  scene.remove(thread.group);
+  thread.shape.dispose();
+  threads.delete(id);
+  dirty=true;
+}
+
+function updateThreads(now) {
+  for (const thread of threads.values()) {
+    if (!thread.ms) continue;
+    const t=Math.min(1,(now-thread.start)/thread.ms);
+    const eased=1-Math.pow(1-t,3);
+    thread.shape.setDrawRange(0,Math.floor(eased*thread.total/3)*3);
+    if (t===1) { thread.ms=0; thread.ends[1].visible=true; }
+    dirty=true;
+  }
+}
+
+// Threads present at a stop: every thread found at this stop or before. Returns how long the
+// new ones take to draw, so the dossier opens once they are on the board.
+function syncThreads(index,animate) {
+  const wanted=new Map();
+  story.stops.slice(0,index+1).forEach((stop,i)=>(stop.threads||[]).forEach(([from,to])=>wanted.set(`${from}-${to}`,{from,to,fresh:i===index})));
+  for (const id of [...threads.keys()]) if (!wanted.has(id)) removeThread(id);
+  let longest=0;
+  for (const {from,to,fresh} of wanted.values()) longest=Math.max(longest,addThread(from,to,animate && fresh));
+  return longest;
+}
+
 function addDossierNumbers() {
   const font=new FontLoader().parse(digitFont);
   const face=new THREE.MeshBasicMaterial({color:"#243135",toneMapped:false});
@@ -562,12 +874,25 @@ async function loadRoom(progress) {
     const labelsToReplace = [];
     roomAsset.scene.traverse(obj => { if (obj.userData.label) labelsToReplace.push(obj); });
     labelsToReplace.forEach(obj=>obj.removeFromParent());
+    const board=roomAsset.scene.getObjectByName("Web_atlas_-_board") || roomAsset.scene.getObjectByName("Web atlas - board");
+    if (board?.isMesh) removeBakedThreads(board);
+    // The suspect polaroids get new photos and captions (objects/suspect-photos.js): the old
+    // silhouettes and the small printed captions under them go.
+    const oldSuspectPrint=/^(RISK|NEWS|CROWD|ILLUMINATIS|TIME|FILINGS|VOLUME|DISMISSED|(RISK|NEWS|CROWD)_(shoulders|head|light_across_profile)|Creased_fedora|Dark_rimmed_glasses|(Face|Coat)_in_the_crowd\d*|Eye|Pupil)$/;
+    const oldSuspectObjects=[];
+    for (const asset of [roomAsset,printAsset]) asset.scene.traverse(obj=>{
+      if (obj.isMesh && oldSuspectPrint.test(obj.name.replace(/ /g,"_"))) oldSuspectObjects.push(obj);
+    });
+    oldSuspectObjects.forEach(obj=>obj.removeFromParent());
     const model = new THREE.Group();
     model.add(roomAsset.scene,printAsset.scene);
     const staticModel=mergeStatic(model);
     scene.add(staticModel);
     addBoardFixture(fixtureAsset.scene);
     addDossierNumbers();
+    addSuspectPhotos(scene,geometry.targets.board).then(()=>{ dirty=true; });
+    deskProps=createDeskProps(scene,reduceMotion);
+    lampTarget("desk","verdict",deskProps.folderTarget.center,deskProps.folderTarget.size);
     const found=new Set();
     staticModel.traverse(obj=>{
       const material=obj.material;
@@ -624,5 +949,11 @@ startButton.addEventListener("click",async ()=>{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   room.inert=false;
   entry.hidden=true;
-  document.querySelector('[data-view="seat"]').focus({preventScroll:true});
+  try {
+    await startStory();
+  } catch(error) {
+    console.error(error);
+    status.textContent="The investigation could not start.";
+    document.querySelector('[data-view="seat"]').focus({preventScroll:true});
+  }
 });
