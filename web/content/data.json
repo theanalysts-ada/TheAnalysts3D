@@ -5,25 +5,29 @@
     [
       { "type": "heading", "text": "Two returns from three prices" },
       { "type": "bigStat", "items": [
-        { "value": "Close", "label": "Previous session" },
-        { "value": "Open", "label": "Current session" },
-        { "value": "Close", "label": "Current session" }
+        { "value": "Night", "label": "Yesterday's close → today's open" },
+        { "value": "Day", "label": "Today's open → today's close" }
       ] },
-      { "type": "paragraph", "text": "Overnight means the move from the previous close to today's open. Intraday means the move from today's open to today's close. We use dividend-adjusted prices." },
-      { "type": "paragraph", "text": "The main price sample starts in 1998. Liquidity uses the previous day's price and dollar volume. Quality checks remove suspect observations. The revised main sample excludes foreign stocks identified through SEC records, and foreign, leveraged and inverse ETFs." },
+      { "type": "paragraph", "text": "Prices are adjusted for dividends, so a dividend is not counted as a drop at the open." },
+      { "type": "subheading", "text": "What we keep" },
+      { "type": "paragraph", "text": "Daily prices of US stocks and ETFs (Kaggle), from 1998 to April 2020:" },
       { "type": "bigStat", "items": [
-        { "value": "14.6 million", "label": "Retained rows" },
-        { "value": "5,103", "label": "Stocks retained" }
+        { "value": "5,103", "label": "Stocks" },
+        { "value": "1,376", "label": "ETFs" },
+        { "value": "14.6 million", "label": "Days of data" }
+      ] },
+      { "type": "list", "items": [
+        "**From 1998:** before, too many opening prices are missing.",
+        "**Traded enough the day before:** a price of at least $5, not among the 20 % least traded.",
+        "**A real US night:** no foreign stocks or funds, whose home market trades while New York sleeps, and no leveraged or inverse ETFs."
+      ] },
+      { "type": "subheading", "text": "Three extra sources" },
+      { "type": "list", "items": [
+        "**Exchange calendar:** how long each night lasts (Part III).",
+        "**SEC filings (8-K):** when companies publish news (Part IV).",
+        "**Trading volume:** spikes of attention, more than 3 times the usual volume (Part V)."
       ] },
       { "type": "source", "part": "Part I" }
-    ],
-    [
-      { "type": "heading", "text": "What the extra sources let us test" },
-      { "type": "paragraph", "text": "**Exchange calendar.** Actual closing and reopening times identify elapsed hours, weekends and other closures." },
-      { "type": "paragraph", "text": "**SEC filings.** Form 8-K is the SEC's current report used by US public companies to disclose certain material events. EDGAR filing timestamps let the team compare announcements inside and outside normal market hours." },
-      { "type": "paragraph", "text": "**Trading volume.** A spike means more than three times a ticker's trailing 20-session mean. It gives broad historical coverage, while capturing trading activity that can also react to news." },
-      { "type": "paragraph", "text": "Each comparison describes what happens in this historical sample. Distinguishing one explanation from another takes a separate test." },
-      { "type": "source", "part": "Parts III–V" }
     ]
   ]
 }
